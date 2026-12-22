@@ -1,0 +1,9 @@
+{
+  "result": {
+    "name": "python",
+    "releases": [
+      { "name": "3.9", "label": "3.9", "releaseDate": "2020-10-05", "isEol": true, "eolFrom": "2025-10-31", "latest": { "name": "3.9.25" } },
+      { "name": "3.8", "label": "3.8", "releaseDate": "2019-10-14", "isEol": true, "eolFrom": "2024-10-07", "latest": { "name": "3.8.20" } }
+    ]
+  }
+}

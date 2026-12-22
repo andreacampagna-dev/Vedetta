@@ -1,0 +1,85 @@
+# The Windows part, on a real Windows machine of GitHub:
+# 1. runs the PowerShell scripts that read the programs and the updates,
+#    and checks their output with the same code the app uses;
+# 2. builds the installer and the portable .exe;
+# 3. on a version tag (v1.0.0...), publishes them in a GitHub Release.
+# Each action is pinned to a commit; the comment says which release it is.
+name: Windows
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  collector:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+
+      # Windows PowerShell 5.1, the same one the app uses
+      - name: Read the installed programs
+        shell: powershell
+        run: |
+          # The scripts print UTF-8: read their output as UTF-8 too
+          [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
+          powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File collector\inventory.ps1 | Out-File -Encoding utf8 inventory.txt
+          Get-Content inventory.txt -TotalCount 1 | ForEach-Object { $_.Substring(0, [Math]::Min(300, $_.Length)) }
+
+      # The module may be missing on the runner: the script must say so cleanly
+      - name: Ask WinGet for updates
+        shell: powershell
+        run: |
+          [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
+          powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File collector\updates.ps1 | Out-File -Encoding utf8 updates.txt
+          Get-Content updates.txt -TotalCount 1 | ForEach-Object { $_.Substring(0, [Math]::Min(300, $_.Length)) }
+
+      - name: Check the output with the app's own code
+        run: node scripts/validate-inventory.ts inventory.txt updates.txt
+
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run app:win
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vedetta-windows
+          path: release/*.exe
+          retention-days: 14
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [collector, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: vedetta-windows
+          path: release
+
+      # gh is already installed on GitHub's machines
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" release/*.exe --repo "$GITHUB_REPOSITORY" --title "Vedetta $GITHUB_REF_NAME" --generate-notes

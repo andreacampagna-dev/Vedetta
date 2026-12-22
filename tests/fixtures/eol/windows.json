@@ -1,0 +1,18 @@
+{
+  "result": {
+    "name": "windows",
+    "releases": [
+      { "name": "11 26H2 (E)", "label": "11 26H2 (E)", "releaseDate": "2026-09-29", "isEol": false, "eolFrom": "2029-10-09", "latest": null },
+      { "name": "11 26H2 (W)", "label": "11 26H2 (W)", "releaseDate": "2026-09-29", "isEol": false, "eolFrom": "2028-10-10", "latest": null },
+      { "name": "11 26H1 (E)", "label": "11 26H1 (E)", "releaseDate": null, "isEol": false, "eolFrom": "2029-03-13", "latest": null },
+      { "name": "11 26H1 (W)", "label": "11 26H1 (W)", "releaseDate": null, "isEol": false, "eolFrom": "2028-03-14", "latest": null },
+      { "name": "11 25H2 (E)", "label": "11 25H2 (E)", "releaseDate": "2025-09-30", "isEol": false, "eolFrom": "2028-10-10", "latest": null },
+      { "name": "11 25H2 (W)", "label": "11 25H2 (W)", "releaseDate": "2025-09-30", "isEol": false, "eolFrom": "2027-10-12", "latest": null },
+      { "name": "11 24H2 (E)", "label": "11 24H2 (E)", "releaseDate": "2024-10-01", "isEol": false, "eolFrom": "2027-10-12", "latest": null },
+      { "name": "11 24H2 (W)", "label": "11 24H2 (W)", "releaseDate": "2024-10-01", "isEol": true, "eolFrom": "2026-10-13", "latest": null },
+      { "name": "11 23H2 (E)", "label": "11 23H2 (E)", "releaseDate": null, "isEol": true, "eolFrom": "2026-11-10", "latest": null },
+      { "name": "11 23H2 (W)", "label": "11 23H2 (W)", "releaseDate": null, "isEol": true, "eolFrom": "2025-11-11", "latest": null },
+      { "name": "10 22H2", "label": "10 22H2", "releaseDate": "2022-10-18", "isEol": true, "eolFrom": "2025-10-14", "eoesFrom": "2028-10-10", "latest": null }
+    ]
+  }
+}

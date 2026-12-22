@@ -1,0 +1,230 @@
+/* Tokens and base elements. The reasons behind each choice are in DESIGN.md. */
+
+:root {
+  --font: 'Atkinson Hyperlegible Next Variable', 'Segoe UI', system-ui, sans-serif;
+  --mono: 'Atkinson Hyperlegible Mono Variable', Consolas, ui-monospace, monospace;
+
+  --size-s: 13px;
+  --size-m: 15px;
+  --size-l: 17px;
+  --size-xl: 22px;
+  --size-xxl: 32px;
+
+  --radius-control: 6px;
+  --radius-panel: 10px;
+  --radius-tag: 4px;
+
+  color-scheme: light;
+  --bg: #eef3f2;
+  --card: #ffffff;
+  --ink: #122e36;
+  --muted: #4a6168;
+  --line: #c3d1ce;
+  --control: #748986;
+  --brand: #0e6b62;
+  --on-brand: #ffffff;
+  --brand-soft: #e3efed;
+  --beacon: #f2b544;
+  --horizon: #8fb5af;
+  --warn-bg: #fdf3e1;
+  --shadow: 0 18px 48px rgb(18 46 54 / 0.22);
+
+  --critico: #b42318;
+  --alto: #b54708;
+  --medio: #8a6100;
+  --basso: #475467;
+  --ok: #0e6b62;
+  --na: #5b6478;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0e1f24;
+  --card: #152a30;
+  --ink: #e6eeec;
+  --muted: #a7bab6;
+  --line: #2c4249;
+  --control: #5d7880;
+  --brand: #5fc2b4;
+  --on-brand: #0e1f24;
+  --brand-soft: #1c3a40;
+  --horizon: #9cc3be;
+  --warn-bg: #2b2a1d;
+  --shadow: 0 18px 48px rgb(0 0 0 / 0.5);
+
+  --critico: #ff8a7a;
+  --alto: #f7a35c;
+  --medio: #e3be5b;
+  --basso: #aeb8c7;
+  --ok: #5fc2b4;
+  --na: #98a2b3;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--size-m);
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--brand);
+}
+
+code,
+.mono {
+  font-family: var(--mono);
+  font-size: 0.95em;
+}
+
+/* One focus style everywhere: a 2px ring in the ink color, detached from the element */
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--control);
+  border-radius: var(--radius-control);
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 650;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--brand-soft);
+}
+
+.button.primary {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--on-brand);
+}
+
+.button.primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+  background: var(--brand);
+}
+
+.button.quiet {
+  border-color: transparent;
+  background: transparent;
+}
+
+.button.quiet:hover:not(:disabled) {
+  background: var(--brand-soft);
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.field {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--control);
+  border-radius: var(--radius-control);
+  background: var(--card);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Native dialogs: Escape closes them and focus stays inside */
+dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+dialog::backdrop {
+  background: rgb(10 34 42 / 0.45);
+}
+
+/* On touch screens every control that stands on its own is at least 44px tall;
+   links inside a sentence keep the height of the line */
+@media (pointer: coarse) {
+  .button,
+  .field,
+  .tap {
+    min-height: 44px;
+  }
+
+  .tap {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "result": {
+    "name": "office",
+    "releases": [
+      { "name": "2024", "label": "2024", "releaseDate": "2024-10-01", "isEol": false, "eolFrom": "2029-10-09", "latest": null },
+      { "name": "2024 LTSC", "label": "2024 LTSC", "releaseDate": "2024-09-18", "isEol": false, "eolFrom": "2029-10-09", "latest": null },
+      { "name": "2021", "label": "2021", "releaseDate": "2021-10-05", "isEol": true, "eolFrom": "2026-10-13", "latest": null },
+      { "name": "2019", "label": "2019", "releaseDate": "2018-09-24", "isEol": true, "eolFrom": "2025-10-14", "latest": null },
+      { "name": "2016", "label": "2016", "releaseDate": "2015-09-22", "isEol": true, "eolFrom": "2025-10-14", "latest": null },
+      { "name": "2013 SP1", "label": "2013 SP1", "releaseDate": "2013-01-09", "isEol": true, "eolFrom": "2023-04-11", "latest": null }
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn"
+  },
+  "rules": {
+    "no-unused-vars": "error",
+    "eqeqeq": ["error", "always", { "null": "ignore" }],
+    "unicorn/prefer-add-event-listener": "off",
+    "no-underscore-dangle": ["warn", { "allow": ["__APP_VERSION__", "__dirname"] }]
+  },
+  "ignorePatterns": ["dist", "dist-electron", "release", "node_modules"]
+}

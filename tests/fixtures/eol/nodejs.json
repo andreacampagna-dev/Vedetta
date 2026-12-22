@@ -1,0 +1,11 @@
+{
+  "result": {
+    "name": "nodejs",
+    "releases": [
+      { "name": "24", "label": "24", "releaseDate": null, "isEol": false, "eolFrom": "2028-04-30", "latest": null },
+      { "name": "22", "label": "22", "releaseDate": null, "isEol": false, "eolFrom": "2027-04-30", "latest": null },
+      { "name": "20", "label": "20", "releaseDate": null, "isEol": true, "eolFrom": "2026-04-30", "latest": null },
+      { "name": "18", "label": "18", "releaseDate": "2022-04-19", "isEol": true, "eolFrom": "2025-04-30", "latest": { "name": "18.20.8" } }
+    ]
+  }
+}

@@ -1,0 +1,45 @@
+# Packaging of the Windows app: an installer and a portable .exe.
+# Created in the "release" folder by: npm run app:win
+appId: io.github.andreacampagna_dev.vedetta
+productName: Vedetta
+copyright: Copyright © 2026 Andrea Campagna
+
+directories:
+  output: release
+  buildResources: build-resources
+
+# Only the built page and the Electron side: every library is already
+# bundled by Vite, so node_modules is left out
+files:
+  - dist/**/*
+  - dist-electron/**/*
+  - package.json
+  - "!node_modules/**/*"
+
+# The PowerShell scripts go next to app.asar, where PowerShell can read them
+extraResources:
+  - from: collector
+    to: collector
+    filter:
+      - "*.ps1"
+
+# No automatic updates: a new version is installed by hand
+publish: null
+
+win:
+  icon: build-resources/icon.ico
+  target:
+    - target: nsis
+      arch: x64
+    - target: portable
+      arch: x64
+
+# Installs for the current user only, so no administrator rights are needed
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  artifactName: Vedetta-Setup-${version}.exe
+
+portable:
+  artifactName: Vedetta-${version}-portable.exe
