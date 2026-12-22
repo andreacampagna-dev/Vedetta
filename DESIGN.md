@@ -73,7 +73,9 @@ Il grafico dello storico non usa i tre colori dell'allarme uno sopra l'altro: ro
 3. **Programmi**: ricerca, ordine, filtri per livello (sono indirizzi, così la legenda della panoramica porta allo stesso elenco filtrato), i gruppi dal più urgente e la scheda a destra dai 1240 pixel in su, in una finestra di dialogo sotto.
 4. **Windows**: la cronologia di Windows Update per mese, filtrata per tipo e per esito, accanto alla scheda di Windows. È la stessa composizione elenco più scheda dei programmi.
 5. **Storico**: il periodo, il grafico dei problemi aperti e l'elenco di cosa è cambiato, giorno per giorno.
-6. **Impostazioni** e **Come funziona**: pannelli in colonna, larghi al massimo 820 pixel perché sono da leggere.
+6. **Impostazioni** e **Come funziona**: pannelli in colonna, larghi al massimo 820 pixel perché sono da leggere; da 1500 pixel in su si dispongono su due colonne.
+
+La pagina occupa tutta la finestra, anche a schermo intero: la scheda accanto agli elenchi cresce fino a un terzo della larghezza, e da 1560 pixel le tre schede della panoramica stanno su una riga. Solo oltre i 2000 pixel di contenuto (uno schermo ultrawide) la pagina smette di allargarsi e resta al centro, perché righe più lunghe non si leggono.
 
 Ogni sezione comincia con il suo titolo (dove va il focus quando ci si arriva) e le azioni che le appartengono a destra: "Salva il rapporto in PDF" nella panoramica, "Aggiorna tutti con WinGet" ed "Esporta in CSV" nei programmi, "Apri Windows Update" in Windows.
 

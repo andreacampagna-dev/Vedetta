@@ -3,9 +3,11 @@
   Vedetta: cronologia degli aggiornamenti di Windows.
 
   Legge la cronologia che Windows Update tiene sul PC con la sua interfaccia
-  COM (Microsoft.Update.Session, QueryHistory). Se Windows Update non
-  risponde usa Get-HotFix, che conosce solo gli aggiornamenti dei componenti
-  di Windows. Solo lettura: non cerca, non scarica e non installa niente.
+  COM (Microsoft.Update.Session, QueryHistory) e, accanto, l'elenco di
+  Get-HotFix: serve a riconoscere gli aggiornamenti di sicurezza quando la
+  cronologia non ne riporta la classificazione, e quelli installati senza
+  Windows Update. Se Windows Update non risponde resta solo Get-HotFix.
+  Solo lettura: non cerca, non scarica e non installa niente.
 
   Stampa una sola riga: VEDETTA_JSON:{...}
 #>
@@ -22,6 +24,26 @@ function Send($Object) {
 # Anni di definizioni dell'antivirus possono fare migliaia di righe:
 # le piu' recenti bastano
 $MaxEntries = 3000
+
+# Gli aggiornamenti dei componenti di Windows; Description vale
+# "Security Update", "Update" o "Hotfix"
+function Read-HotFixList {
+  $list = New-Object System.Collections.Generic.List[object]
+  try {
+    foreach ($fix in @(Get-HotFix)) {
+      $date = $null
+      try {
+        if ($fix.InstalledOn -is [DateTime]) { $date = $fix.InstalledOn.ToString('yyyy-MM-dd') }
+      } catch { }
+      $list.Add([pscustomobject]@{
+        title       = [string]$fix.HotFixID
+        date        = $date
+        description = [string]$fix.Description
+      })
+    }
+  } catch { }
+  return $list
+}
 
 function Read-WindowsUpdate {
   $session = New-Object -ComObject Microsoft.Update.Session
@@ -55,23 +77,15 @@ function Read-WindowsUpdate {
       })
     }
   }
-  return [pscustomobject]@{ status = 'ok'; source = 'wua'; total = $total; entries = $entries.ToArray(); message = $null }
+  # @() tiene un array anche con un solo elemento, come si aspetta il JSON
+  $hotfixes = @(Read-HotFixList)
+  return [pscustomobject]@{ status = 'ok'; source = 'wua'; total = $total; entries = $entries.ToArray(); hotfixes = $hotfixes; message = $null }
 }
 
 function Read-HotFix {
-  $entries = New-Object System.Collections.Generic.List[object]
-  foreach ($fix in @(Get-HotFix)) {
-    $date = $null
-    try {
-      if ($fix.InstalledOn -is [DateTime]) { $date = $fix.InstalledOn.ToString('yyyy-MM-dd') }
-    } catch { }
-    $entries.Add([pscustomobject]@{
-      title       = [string]$fix.HotFixID
-      date        = $date
-      description = [string]$fix.Description
-    })
-  }
-  return [pscustomobject]@{ status = 'ok'; source = 'hotfix'; total = $entries.Count; entries = $entries.ToArray(); message = $null }
+  $entries = @(Read-HotFixList)
+  if ($entries.Count -eq 0) { throw 'Get-HotFix non ha restituito niente.' }
+  return [pscustomobject]@{ status = 'ok'; source = 'hotfix'; total = $entries.Count; entries = $entries; message = $null }
 }
 
 try {

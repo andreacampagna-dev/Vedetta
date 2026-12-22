@@ -24,6 +24,16 @@ const CLASSIFICATIONS: Record<string, PatchKind> = {
   'ebfc1fc5-71a4-4f7b-9aca-3b9a503104a0': 'driver'
 }
 
+// When a history entry has the classification without its id, its name is
+// the next best thing. Windows writes it in its own language: the English
+// words are those of Get-WsusClassification ("Security Updates", "Definition
+// Updates", "Drivers"), the Italian ones how an Italian Windows may say them
+const CLASSIFICATION_NAMES: [RegExp, PatchKind][] = [
+  [/security|sicurezza|protezione/i, 'sicurezza'],
+  [/definition|definizion/i, 'antivirus'],
+  [/driver/i, 'driver']
+]
+
 // Recognized by their number, whatever classification they carry:
 // Microsoft Defender security intelligence and the Malicious Software Removal Tool
 const KNOWN_KB: Record<string, PatchKind> = { KB2267602: 'antivirus', KB890830: 'antivirus' }
@@ -35,8 +45,10 @@ const OUTCOMES: PatchOutcome[] = ['non-avviato', 'in-corso', 'installato', 'con-
 export const KEEP_ANTIVIRUS = 30
 const MAX_ENTRIES = 3000
 
+// "KB5132061", and also "2267602 KB" as the Italian Windows writes the
+// Defender titles ("Microsoft Defender Antivirus -2267602 KB (versione ...)")
 export function kbOf(title: string): string | null {
-  const match = /\bKB(\d{6,7})\b/i.exec(title)
+  const match = /\bKB\s?(\d{6,8})\b/i.exec(title) ?? /\b(\d{6,8})\s?KB\b/i.exec(title)
   return match ? `KB${match[1]}` : null
 }
 
@@ -66,9 +78,14 @@ function readCategories(value: unknown): { kind: PatchKind | null; name: string 
   let kind: PatchKind | null = null
   let name: string | null = null
   for (const category of list) {
-    const id = clean(category.id, 40)?.toLowerCase() ?? ''
+    // The id may come with braces, or empty
+    const id = (clean(category.id, 60) ?? '').replace(/[{}\s]/g, '').toLowerCase()
+    const label = clean(category.name, 80)
     if (!kind && CLASSIFICATIONS[id]) kind = CLASSIFICATIONS[id]
-    if (!name && category.type === 'UpdateClassification') name = clean(category.name, 80)
+    if (category.type === 'UpdateClassification') {
+      name ??= label
+      if (!kind && label) kind = CLASSIFICATION_NAMES.find(([words]) => words.test(label))?.[1] ?? null
+    }
   }
   return { kind, name }
 }
@@ -102,12 +119,14 @@ function readHotfixEntry(raw: Json): PatchEntry | null {
     title,
     kb,
     date: readDate(raw.date),
-    // Win32_QuickFixEngineering writes "Security Update", "Update" or "Hotfix"
-    kind: (kb && KNOWN_KB[kb]) || (/security/i.test(description ?? '') ? 'sicurezza' : 'altro'),
+    // Win32_QuickFixEngineering writes "Security Update", "Update" or "Hotfix";
+    // the Italian words cover a Windows that translates them
+    kind: (kb && KNOWN_KB[kb]) || (/security|sicurezza|protezione/i.test(description ?? '') ? 'sicurezza' : 'altro'),
     category: description,
     removal: false,
     outcome: 'installato',
-    code: null
+    code: null,
+    installedNow: true
   }
 }
 
@@ -132,12 +151,35 @@ export function readPatches(raw: unknown, now = new Date()): PatchHistory {
   }
   const source = raw.source === 'hotfix' ? 'hotfix' : 'wua'
   const read = source === 'hotfix' ? readHotfixEntry : readWuaEntry
-  const entries = raw.entries
+  let entries = raw.entries
     .slice(0, MAX_ENTRIES)
     .filter(isObject)
     .map(read)
     .filter((entry): entry is PatchEntry => entry !== null)
-    .toSorted(newestFirst)
+
+  // Get-HotFix, read alongside Windows Update, lists the updates installed
+  // now. It fills three gaps: a cumulative update whose history entry has no
+  // classification is a security update when Windows calls its package one;
+  // an update that failed in Windows Update and was then installed by hand
+  // (a downloaded .msu) is installed; one installed outside Windows Update,
+  // with no entry in its history, is added
+  if (source === 'wua' && Array.isArray(raw.hotfixes)) {
+    const fixes = raw.hotfixes
+      .slice(0, MAX_ENTRIES)
+      .filter(isObject)
+      .map(readHotfixEntry)
+      .filter((entry): entry is PatchEntry => entry !== null && entry.kb !== null)
+    const listed = new Set(fixes.map(fix => fix.kb))
+    const security = new Set(fixes.filter(fix => fix.kind === 'sicurezza').map(fix => fix.kb))
+    entries = entries.map(entry => {
+      if (!entry.kb || !listed.has(entry.kb)) return entry
+      const kind = entry.kind === 'altro' && security.has(entry.kb) ? 'sicurezza' : entry.kind
+      return succeeded(entry) ? { ...entry, kind, installedNow: true } : { ...entry, kind }
+    })
+    const installed = new Set(entries.filter(succeeded).map(entry => entry.kb))
+    entries = [...entries, ...fixes.filter(fix => !installed.has(fix.kb))]
+  }
+  entries = entries.toSorted(newestFirst)
 
   // Keeps every entry except the oldest antivirus ones
   let antivirus = 0
@@ -189,7 +231,11 @@ export function summarizePatches(history: PatchHistory, days = 60): PatchSummary
   for (const entry of entries) {
     if (!failure(entry) || entryTime(entry) < since) continue
     const key = keyOf(entry)
-    const installedLater = entries.some(other => keyOf(other) === key && succeeded(other) && entryTime(other) >= entryTime(entry))
+    // Installed afterwards, or installed now according to Get-HotFix
+    // (which knows only the day, maybe the same day of the failure)
+    const installedLater = entries.some(
+      other => keyOf(other) === key && succeeded(other) && (other.installedNow === true || entryTime(other) >= entryTime(entry))
+    )
     if (installedLater) continue
     const known = failing.get(key)
     if (known) known.attempts++

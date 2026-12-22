@@ -21,7 +21,7 @@
     (patches?.entries ?? []).filter(entry => (kind === 'tutti' || entry.kind === kind) && (!onlyFailed || failed(entry)))
   )
   const months = $derived(byMonth(shown))
-  const antivirusCut = $derived(patches ? patches.total > patches.entries.length && summary?.counts.antivirus === KEEP_ANTIVIRUS : false)
+  const antivirusCut = $derived(summary?.counts.antivirus === KEEP_ANTIVIRUS)
 
   const OPTIONS: (PatchKind | 'tutti')[] = [...PATCH_KINDS, 'tutti']
 

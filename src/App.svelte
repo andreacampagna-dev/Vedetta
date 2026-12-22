@@ -158,11 +158,14 @@
 
   /* minmax(0, 1fr): a wide child (the chart measures its own width) can
      never push the column, and the page, past the window */
+  /* The page uses the whole window; only past 2000 pixels (an ultrawide
+     screen) it stops growing and stays in the middle */
   .page {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 20px;
-    max-width: 1320px;
+    max-width: 2000px;
+    margin-inline: auto;
     padding: 24px 28px 48px;
   }
 

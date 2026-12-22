@@ -144,6 +144,7 @@
   }
 
   .text {
+    max-width: 100ch;
     overflow-wrap: anywhere;
   }
 

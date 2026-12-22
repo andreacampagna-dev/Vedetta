@@ -314,6 +314,20 @@ test('everything works from the keyboard', async ({ page }) => {
   expect(outline).toBe('solid')
 })
 
+test('a full screen window is used to the edge', async ({ page }) => {
+  await page.setViewportSize({ width: 1914, height: 1040 })
+  await checkDemo(page)
+  const main = await page.locator('main').boundingBox()
+  expect(main?.x).toBe(240)
+  expect(main?.width).toBe(1914 - 240)
+  // The three cards of the Panoramica stand on one row
+  const tops = await Promise.all(
+    ['Da sistemare', 'Windows', 'Problemi aperti'].map(async name => (await page.getByRole('region', { name, exact: true }).boundingBox())?.y)
+  )
+  expect(new Set(tops).size).toBe(1)
+  await noSidewaysScroll(page)
+})
+
 test('on a phone the sections are in a drawer and nothing scrolls sideways', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await checkDemo(page)

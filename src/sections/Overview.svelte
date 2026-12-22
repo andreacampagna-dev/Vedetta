@@ -51,6 +51,17 @@
     gap: 20px;
   }
 
+  /* A full HD window and wider: the three cards on one row */
+  @media (min-width: 1560px) {
+    .cards {
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .side {
+      display: contents;
+    }
+  }
+
   @media (max-width: 1099px) {
     .cards {
       grid-template-columns: minmax(0, 1fr);

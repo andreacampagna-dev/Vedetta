@@ -80,6 +80,8 @@ export interface PatchEntry {
   outcome: PatchOutcome
   // HRESULT of a failed operation, as Windows shows it: 0x800F0993
   code: string | null
+  // Get-HotFix lists it among the updates installed now
+  installedNow?: boolean
 }
 
 export interface PatchHistory {

@@ -1,7 +1,7 @@
 {
   "name": "vedetta",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Inventario dei programmi installati su Windows con il loro livello di rischio",
   "author": "Andrea Campagna",
   "license": "MIT",

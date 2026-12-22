@@ -34,6 +34,12 @@ Prima arriva il verdetto in una frase, poi i dettagli per chi li vuole: le CVE, 
 - Panoramica con le cose da sistemare per prime, lo stato di Windows e l'andamento dei problemi.
 - Filtri per livello e ordine nell'elenco, "Aggiorna tutti con WinGet", rapporto PDF, esportazione CSV, controllo automatico all'apertura e l'elenco dei rischi accettati nelle impostazioni.
 
+Nella 1.1.1:
+
+- a schermo intero la pagina arriva fino al bordo della finestra: la panoramica mette le tre schede su una riga, la scheda accanto agli elenchi si allarga, impostazioni e guida vanno su due colonne;
+- le definizioni di Microsoft Defender si riconoscono anche con i titoli di Windows in italiano, dove il numero viene prima di "KB" ("2267602 KB"), e un tentativo fallito sparisce quando una definizione più recente si installa;
+- Vedetta legge anche l'elenco di Get-HotFix: riconosce un aggiornamento di sicurezza quando la cronologia di Windows Update non ne riporta la classificazione, e non segnala più come fallito un aggiornamento installato poi a mano (un .msu dal Microsoft Update Catalog).
+
 ![Lo storico dei controlli: problemi aperti per giorno, verdetto e cosa è cambiato](docs/storico.png)
 
 ![Il controllo in corso, con i passaggi e l'orizzonte che si riempie](docs/controllo.png)
@@ -78,7 +84,7 @@ Per aggiungerne uno: trova una CVE recente del programma sull'NVD, salva il reco
 | [EPSS](https://www.first.org/epss/) | La probabilità che una vulnerabilità venga sfruttata nei prossimi 30 giorni | Solo per le CVE che riguardano il PC, ogni 24 ore |
 | [endoflife.date](https://endoflife.date/) | Le date di fine supporto | Ogni 7 giorni |
 | [WinGet](https://learn.microsoft.com/windows/package-manager/) | Aggiornamenti disponibili e installazione | A ogni controllo |
-| Windows Update, sul PC | La cronologia degli aggiornamenti installati e falliti, con la loro classificazione | A ogni controllo |
+| Windows Update e Get-HotFix, sul PC | La cronologia degli aggiornamenti installati e falliti, con la loro classificazione, e l'elenco di quelli installati ora | A ogni controllo |
 
 Senza chiave l'NVD accetta 5 richieste ogni 30 secondi, con una [chiave gratuita](https://nvd.nist.gov/developers/request-an-api-key) 50 ([regole dell'NVD](https://nvd.nist.gov/developers/start-here)). Vedetta distanzia le richieste da sola: il primo controllo senza chiave può durare qualche minuto, i successivi usano i dati salvati.
 
@@ -98,8 +104,8 @@ Un limite da conoscere: dal 15 aprile 2026 il NIST analizza in dettaglio solo un
 
 Le versioni pronte sono nella pagina [Releases](https://github.com/andreacampagna-dev/Vedetta/releases):
 
-- `Vedetta-Setup-1.1.0.exe` installa l'app per il tuo utente, senza diritti di amministratore;
-- `Vedetta-1.1.0-portable.exe` si avvia senza installazione.
+- `Vedetta-Setup-1.1.1.exe` installa l'app per il tuo utente, senza diritti di amministratore;
+- `Vedetta-1.1.1-portable.exe` si avvia senza installazione.
 
 Chi ha la 1.0 installa la 1.1 sopra: impostazioni, chiave dell'NVD e rischi accettati restano. Lo storico parte dal primo controllo fatto con la 1.1.
 
@@ -153,7 +159,7 @@ Tre workflow di GitHub Actions accompagnano ogni modifica:
 
 ## English summary
 
-Vedetta is a Windows desktop app (Electron, Svelte 5, TypeScript) that lists installed programs from the registry, checks updates with the WinGet PowerShell module and rates each program against public vulnerability data: the CISA KEV catalog, NVD (with local evaluation of CPE configurations against the installed version), FIRST EPSS and endoflife.date. A program is "critical" when its installed version has a known exploited vulnerability. Only programs whose NVD product name was verified on a real record are rated; the others are shown as not assessable rather than guessed. Version 1.1 adds a sidebar with sections, the Windows Update history read through the Windows Update Agent COM API (security updates recognized by their WSUS classification GUID, failed installs with their HRESULT), a local history of checks with a chart and a change log, bulk WinGet updates, PDF reports and CSV export. Downloads are cached and NVD requests are spaced to respect its rate limits. The window is sandboxed and never sees the optional NVD API key, which is encrypted with Electron safeStorage. A browser demo with an invented PC and recorded real data runs on GitHub Pages.
+Vedetta is a Windows desktop app (Electron, Svelte 5, TypeScript) that lists installed programs from the registry, checks updates with the WinGet PowerShell module and rates each program against public vulnerability data: the CISA KEV catalog, NVD (with local evaluation of CPE configurations against the installed version), FIRST EPSS and endoflife.date. A program is "critical" when its installed version has a known exploited vulnerability. Only programs whose NVD product name was verified on a real record are rated; the others are shown as not assessable rather than guessed. Version 1.1 adds a sidebar with sections, the Windows Update history read through the Windows Update Agent COM API (security updates recognized by their WSUS classification GUID, or by the Get-HotFix list when the history lacks it; failed installs with their HRESULT), a local history of checks with a chart and a change log, bulk WinGet updates, PDF reports and CSV export. Downloads are cached and NVD requests are spaced to respect its rate limits. The window is sandboxed and never sees the optional NVD API key, which is encrypted with Electron safeStorage. A browser demo with an invented PC and recorded real data runs on GitHub Pages.
 
 ## Licenza
 

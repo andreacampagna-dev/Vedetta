@@ -27,8 +27,9 @@
       <li><a href="https://endoflife.date/" target="_blank" rel="noreferrer">endoflife.date</a>: fino a quando Windows, Office, Python e Node.js ricevono aggiornamenti.</li>
       <li><a href="https://learn.microsoft.com/windows/package-manager/" target="_blank" rel="noreferrer">WinGet</a>: gli aggiornamenti disponibili e la loro installazione.</li>
       <li>
-        Windows Update, sul PC: la cronologia degli aggiornamenti installati o falliti, letta dall'interfaccia di Windows Update.
-        Gli aggiornamenti di sicurezza si riconoscono dalla classificazione che Microsoft dà a ciascuno.
+        Windows Update, sul PC: la cronologia degli aggiornamenti installati o falliti, letta dall'interfaccia di Windows Update,
+        e l'elenco degli aggiornamenti installati che dà Get-HotFix. Gli aggiornamenti di sicurezza si riconoscono dalla
+        classificazione che Microsoft dà a ciascuno o, quando la cronologia non la riporta, da come Get-HotFix li chiama.
       </li>
     </ul>
   </section>
@@ -73,6 +74,21 @@
     display: grid;
     gap: 16px;
     max-width: 820px;
+  }
+
+  /* On a wide screen the panels flow in two columns, each still easy to read */
+  @media (min-width: 1500px) {
+    .sections {
+      display: block;
+      max-width: 1700px;
+      columns: 2;
+      column-gap: 16px;
+    }
+
+    .sections > section {
+      margin-bottom: 16px;
+      break-inside: avoid;
+    }
   }
 
   .card {

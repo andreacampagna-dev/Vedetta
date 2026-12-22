@@ -21,8 +21,10 @@
 </aside>
 
 <style>
+  /* The text starts where the page below starts, also on an ultrawide
+     screen, where the page stops at 2000 pixels and stays in the middle */
   .demo {
-    padding: 10px 24px;
+    padding: 10px max(28px, calc((100% - 2000px) / 2 + 28px));
     border-bottom: 1px solid var(--line);
     background: var(--brand-soft);
     font-size: var(--size-s);

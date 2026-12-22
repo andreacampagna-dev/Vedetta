@@ -188,6 +188,21 @@
     max-width: 820px;
   }
 
+  /* On a wide screen the panels flow in two columns, each still easy to read */
+  @media (min-width: 1500px) {
+    .sections {
+      display: block;
+      max-width: 1700px;
+      columns: 2;
+      column-gap: 16px;
+    }
+
+    .sections > section {
+      margin-bottom: 16px;
+      break-inside: avoid;
+    }
+  }
+
   .card {
     gap: 8px;
   }

@@ -8,6 +8,29 @@ const SECURITY = { id: '0FA1201D-4330-4FA8-8AE9-B877473B6441', name: 'Aggiorname
 const PRODUCT = { id: '72e7624a-5b00-45d2-b92f-e561c0a6a160', name: 'Windows 11', type: 'Product' }
 const DEFINITIONS = { id: 'e0789628-ce08-4437-be74-2495b842f43b', name: 'Definition Updates', type: 'UpdateClassification' }
 
+// As an Italian Windows writes it (from a real PC): the number comes before "KB"
+const ITALIAN_DEFENDER = (version: string) =>
+  `Aggiornamento dell'intelligence sulla sicurezza per Microsoft Defender Antivirus -2267602 KB (versione ${version}) - Canale corrente (Generico)`
+
+// An installed update whose classification has a name and no id
+const named = (day: number, name: string, type = 'UpdateClassification') => ({
+  title: `Aggiornamento (KB50000${day})`,
+  date: `2026-12-${day}T18:00:00Z`,
+  operation: 1,
+  result: 2,
+  categories: [{ id: '', name, type }]
+})
+
+// A cumulative update that Windows Update could not install (0x800F0993)
+const failedAt = (date: string) => ({
+  title: '2026-11 Aggiornamento cumulativo (KB5132061) (26200.9974)',
+  date,
+  operation: 1,
+  result: 4,
+  hresult: -2146498157,
+  categories: []
+})
+
 describe('reading the Windows Update history', () => {
   it('classifies by the WSUS classification and keeps the localized name', () => {
     const history = readPatches({
@@ -100,6 +123,72 @@ describe('reading the Windows Update history', () => {
     expect(kbOf('2026-11 Security Update (KB5132061) (26200.9974)')).toBe('KB5132061')
     expect(kbOf('Intel - System - 10.1.1.44')).toBeNull()
     expect(supportUrl('KB5132061')).toBe('https://support.microsoft.com/help/5132061')
+  })
+
+  it('reads the KB number also after the number, as the Italian titles write it', () => {
+    expect(kbOf(ITALIAN_DEFENDER('1.465.88.0'))).toBe('KB2267602')
+    expect(kbOf('Aggiornamento (KB 5135566)')).toBe('KB5135566')
+  })
+
+  it('forgets a failed antivirus definition once a newer one installs', () => {
+    const history = readPatches({
+      status: 'ok',
+      source: 'wua',
+      entries: [
+        { title: ITALIAN_DEFENDER('1.465.95.0'), date: '2026-12-22T08:00:00Z', operation: 1, result: 2, hresult: 0, categories: [] },
+        { title: ITALIAN_DEFENDER('1.465.88.0'), date: '2026-12-21T08:00:00Z', operation: 1, result: 4, hresult: -2147024894, categories: [] }
+      ]
+    })
+    expect(history.entries.map(entry => entry.kind)).toEqual(['antivirus', 'antivirus'])
+    expect(summarizePatches(history).failing).toEqual([])
+    expect(summarizePatches(history).lastAntivirus?.date).toBe('2026-12-22T08:00:00Z')
+  })
+
+  it('recognizes the classification with braces, or by its name when the id is missing', () => {
+    const history = readPatches({
+      status: 'ok',
+      source: 'wua',
+      entries: [
+        { title: 'A (KB5000020)', date: '2026-12-20T18:00:00Z', operation: 1, result: 2, categories: [{ id: '{0FA1201D-4330-4FA8-8AE9-B877473B6441}', name: 'x', type: 'UpdateClassification' }] },
+        named(19, 'Security Updates'),
+        named(18, 'Aggiornamenti della sicurezza'),
+        named(17, 'Aggiornamenti delle definizioni'),
+        named(16, 'Driver'),
+        named(15, 'Aggiornamenti critici'),
+        named(14, 'Security Updates', 'Product')
+      ]
+    })
+    expect(history.entries.map(entry => entry.kind)).toEqual(['sicurezza', 'sicurezza', 'sicurezza', 'antivirus', 'driver', 'altro', 'altro'])
+  })
+
+  it('uses Get-HotFix to tell the security updates and to add those installed without Windows Update', () => {
+    const history = readPatches({
+      status: 'ok',
+      source: 'wua',
+      entries: [{ title: 'Aggiornamento cumulativo (KB5135566) (26300.10248)', date: '2026-12-09T18:00:00Z', operation: 1, result: 2, hresult: 0, categories: [] }],
+      hotfixes: [
+        { title: 'KB5135566', date: '2026-12-09', description: 'Security Update' },
+        { title: 'KB5143579', date: '2026-12-11', description: 'Security Update' },
+        { title: 'KB5127647', date: '2026-10-14', description: 'Update' }
+      ]
+    })
+    // KB5135566 stays one row, the one from Windows Update with its time
+    expect(history.entries.map(entry => [entry.kb, entry.kind, entry.date])).toEqual([
+      ['KB5143579', 'sicurezza', '2026-12-11'],
+      ['KB5135566', 'sicurezza', '2026-12-09T18:00:00Z'],
+      ['KB5127647', 'altro', '2026-10-14']
+    ])
+    expect(history.entries.every(entry => entry.installedNow)).toBe(true)
+    expect(summarizePatches(history).lastSecurity?.kb).toBe('KB5143579')
+  })
+
+  it('does not report as failed an update that Windows Update could not install and that was installed by hand', () => {
+    const raw ={ status: 'ok', source: 'wua', entries: [failedAt('2026-11-13T09:00:00Z'), failedAt('2026-11-12T19:00:00Z')] }
+    expect(summarizePatches(readPatches(raw)).failing.map(item => [item.kb, item.attempts])).toEqual([['KB5132061', 2]])
+    // Installed from the Microsoft Update Catalog the same day: Get-HotFix knows only the day
+    const history = readPatches({ ...raw, hotfixes: [{ title: 'KB5132061', date: '2026-11-13', description: 'Security Update' }] })
+    expect(summarizePatches(history).failing).toEqual([])
+    expect(summarizePatches(history).lastSecurity?.kb).toBe('KB5132061')
   })
 })
 

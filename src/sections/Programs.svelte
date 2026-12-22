@@ -109,7 +109,8 @@
   }
 
   .columns.wide {
-    grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
+    /* The card beside the list grows with the window, from 400 pixels to a third of it */
+    grid-template-columns: minmax(0, 1fr) minmax(400px, 36%);
   }
 
   .side {
