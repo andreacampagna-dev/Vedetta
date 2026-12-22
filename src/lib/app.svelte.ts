@@ -3,13 +3,18 @@
 
 import { errorText, loadBridge } from './bridge.ts'
 import { targetKey, targetLabel } from './catalog.ts'
-import { addDays, plural, today } from './format.ts'
-import { affectingCves, assessAll, normalizeName, planCheck, type EolState, type NvdState } from './risk.ts'
+import { fileName, reportCsv } from './export.ts'
+import { addDays, longDate, plural, today } from './format.ts'
+import { appendHistory, emptyHistory, type History, type HistoryEvent } from './history.ts'
+import { affectingCves, assessAll, planCheck, type EolState, type NvdState } from './risk.ts'
+import { diffReports, identity, itemLabel, makeEvent, pointOf } from './timeline.ts'
+import { isAccepted } from './verdict.ts'
 import type {
   Assessment,
   EpssScore,
   Inventory,
   KevCatalog,
+  PatchHistory,
   Platform,
   Progress,
   Report,
@@ -19,7 +24,7 @@ import type {
   VedettaBridge
 } from './types.ts'
 
-export type StepId = 'inventory' | 'updates' | 'kev' | 'nvd' | 'eol' | 'epss'
+export type StepId = 'inventory' | 'updates' | 'patches' | 'kev' | 'nvd' | 'eol' | 'epss'
 export type StepState = 'waiting' | 'running' | 'done' | 'failed' | 'skipped'
 
 export interface Step {
@@ -32,6 +37,7 @@ export interface Step {
 const STEP_LABELS: Record<StepId, string> = {
   inventory: 'Programmi installati',
   updates: 'Aggiornamenti con WinGet',
+  patches: 'Cronologia di Windows Update',
   kev: 'Catalogo KEV della CISA',
   nvd: "Vulnerabilità dall'NVD",
   eol: 'Date di fine supporto',
@@ -45,8 +51,9 @@ export class VedettaApp {
   ready = $state(false)
   startError = $state<string | null>(null)
   platform = $state.raw<Platform | null>(null)
-  settings = $state.raw<Settings>({ theme: 'system', accepted: [], hasNvdKey: false, canStoreSecrets: false })
+  settings = $state.raw<Settings>({ theme: 'system', accepted: [], hasNvdKey: false, canStoreSecrets: false, autoCheck: false })
   report = $state.raw<Report | null>(null)
+  history = $state.raw<History>(emptyHistory())
   live = $state.raw<Assessment[]>([])
   phase = $state<'idle' | 'running' | 'done' | 'failed'>('idle')
   failure = $state.raw<{ message: string; details: string | null } | null>(null)
@@ -55,6 +62,8 @@ export class VedettaApp {
   nvdTotal = $state(0)
   nvdNow = $state('')
   selectedKey = $state<string | null>(null)
+  // A program chosen from the Panoramica: the Programmi section shows it when it opens
+  revealKey = $state<string | null>(null)
   upgrading = $state<string | null>(null)
   notice = $state('')
   private noticeTimer: ReturnType<typeof setTimeout> | undefined
@@ -68,22 +77,60 @@ export class VedettaApp {
     return this.items.find(item => item.key === this.selectedKey) ?? null
   }
 
+  reveal(key: string) {
+    this.selectedKey = key
+    this.revealKey = key
+  }
+
+  // What the verdict counts: everything except the risks accepted until a day not yet passed
+  get openItems(): Assessment[] {
+    const day = today()
+    return this.items.filter(item => !isAccepted(item, this.settings.accepted, day))
+  }
+
+  get osItem(): Assessment | null {
+    return this.items.find(item => item.kind === 'os') ?? null
+  }
+
   async start() {
     try {
       this.bridge = await loadBridge()
-      const [platform, settings, report] = await Promise.all([
+      const [platform, settings, report, history] = await Promise.all([
         this.bridge.platform(),
         this.bridge.getSettings(),
-        this.bridge.loadReport()
+        this.bridge.loadReport(),
+        // A history that cannot be read must not stop the app
+        this.bridge.loadHistory().catch(() => emptyHistory())
       ])
       this.platform = platform
       this.settings = settings
-      this.report = report
+      this.report = report ? { ...report, patches: report.patches ?? null } : null
+      this.history = history
       if (report) this.phase = 'done'
       this.bridge.onProgress(progress => this.onProgress(progress))
       this.ready = true
     } catch (error) {
       this.startError = errorText(error).message
+      return
+    }
+    if (this.isStale && this.settings.autoCheck) void this.check()
+  }
+
+  // The last check is more than a day old (or there is none)
+  get isStale(): boolean {
+    const at = this.report?.checkedAt
+    return !at || Date.now() - Date.parse(at) > 24 * 3_600_000
+  }
+
+  // Keeps the history, adding at the end; a failed write only loses the novelty
+  private async record(events: HistoryEvent[], report: Report | null = null) {
+    const point = report ? [pointOf(report, this.settings.accepted, today())] : []
+    if (!events.length && !point.length) return
+    this.history = appendHistory(this.history, point, events)
+    try {
+      await this.bridge?.saveHistory($state.snapshot(this.history) as History)
+    } catch {
+      // Shown anyway for this session
     }
   }
 
@@ -172,6 +219,21 @@ export class VedettaApp {
       })
       .finally(recompute)
 
+    // The Windows Update history, for the Windows section; it does not change the levels
+    let patches: PatchHistory | null = null
+    this.setStep('patches', 'running')
+    const patchesTask = bridge
+      .patches()
+      .then(history => {
+        patches = history
+        const shown = history.entries.length
+        this.setStep('patches', 'done', history.source === 'hotfix' ? `${shown} da Get-HotFix` : `${shown} ${plural(shown, 'voce', 'voci')}`)
+      })
+      .catch(() => {
+        this.setStep('patches', 'failed', 'Windows Update non ha risposto')
+        problems.push('La cronologia di Windows Update non è arrivata: la sezione Windows mostra solo build e vulnerabilità.')
+      })
+
     this.setStep('kev', 'running')
     const kevTask = bridge
       .kev()
@@ -235,7 +297,7 @@ export class VedettaApp {
       problems.push(`Per ${stale} ${plural(stale, 'prodotto', 'prodotti')} uso i dati NVD dell'ultimo download riuscito.`)
     }
 
-    await Promise.all([updatesTask, kevTask, eolTask])
+    await Promise.all([updatesTask, patchesTask, kevTask, eolTask])
 
     // EPSS only for the CVEs that affect this PC
     const ids = affectingCves(this.live)
@@ -266,11 +328,17 @@ export class VedettaApp {
       wingetStatus: (updates as UpdatesResult | null)?.status ?? 'not-run',
       kev: kev ? { catalogVersion: (kev as KevCatalog).catalogVersion, dateReleased: (kev as KevCatalog).dateReleased } : null,
       epssDate,
-      problems
+      problems,
+      patches
     }
+    // Compared with the check before; without it, a history that already has
+    // points (a deleted report) gets no made-up "first check"
+    const previous = this.report
+    const events = previous || this.history.points.length === 0 ? diffReports(previous, report) : []
     this.report = report
     this.phase = 'done'
     if (this.selectedKey && !report.items.some(item => item.key === this.selectedKey)) this.selectedKey = null
+    await this.record(events, report)
     try {
       await bridge.saveReport(report)
     } catch {
@@ -278,29 +346,68 @@ export class VedettaApp {
     }
   }
 
-  async upgrade(item: Assessment) {
+  // One WinGet update; recheck: false when several run in a row
+  private async runUpgrade(item: Assessment): Promise<{ ok: boolean; reboot: boolean; message: string }> {
     const id = item.update?.wingetId
-    if (!this.bridge || !id || this.upgrading || this.phase === 'running') return
+    const label = itemLabel(item)
+    if (!this.bridge || !id) return { ok: false, reboot: false, message: `${label} non si può aggiornare con WinGet.` }
     this.upgrading = item.key
-    const label = item.catalog?.label ?? item.name
-    this.say(`Aggiornamento di ${label} in corso.`)
+    let outcome: { ok: boolean; reboot: boolean; message: string }
     try {
       const result = await this.bridge.upgrade(id)
-      if (!result.ok) {
-        this.say(`WinGet non è riuscito ad aggiornare ${label}. ${result.message ?? ''}`.trim())
-        return
-      }
-      const same = item.catalog?.key ?? normalizeName(item.name)
-      this.upgrading = null
-      await this.check()
-      const updated = this.items.find(other => (other.catalog?.key ?? normalizeName(other.name)) === same)
-      if (updated) this.selectedKey = updated.key
-      this.say(result.rebootRequired ? `${label} è aggiornato. Riavvia il PC per completare.` : `${label} è aggiornato.`)
+      outcome = result.ok
+        ? { ok: true, reboot: result.rebootRequired, message: `${label} è aggiornato.` }
+        : { ok: false, reboot: false, message: `WinGet non è riuscito ad aggiornare ${label}. ${result.message ?? ''}`.trim() }
     } catch (error) {
-      this.say(`Aggiornamento di ${label} non riuscito: ${errorText(error).message}`)
-    } finally {
-      this.upgrading = null
+      outcome = { ok: false, reboot: false, message: `Aggiornamento di ${label} non riuscito: ${errorText(error).message}` }
     }
+    const to = item.update?.version ? ` alla versione ${item.update.version}` : ''
+    const text = outcome.ok ? `${label} aggiornato con WinGet${to}.` : `WinGet non è riuscito ad aggiornare ${label}${to}.`
+    await this.record([makeEvent(new Date().toISOString(), 'winget', identity(item), label, text, null, outcome.ok)])
+    return outcome
+  }
+
+  async upgrade(item: Assessment) {
+    if (!this.bridge || !item.update?.wingetId || this.upgrading || this.phase === 'running') return
+    const label = itemLabel(item)
+    this.say(`Aggiornamento di ${label} in corso.`)
+    const outcome = await this.runUpgrade(item)
+    this.upgrading = null
+    if (!outcome.ok) {
+      this.say(outcome.message)
+      return
+    }
+    const same = identity(item)
+    await this.check()
+    const updated = this.items.find(other => identity(other) === same)
+    if (updated) this.selectedKey = updated.key
+    this.say(outcome.reboot ? `${label} è aggiornato. Riavvia il PC per completare.` : `${label} è aggiornato.`)
+  }
+
+  // "Aggiorna tutti": one after the other, then a single new check
+  batch = $state.raw<{ done: number; total: number; current: string; failed: string[] } | null>(null)
+
+  async upgradeAll(items: Assessment[]) {
+    const list = items.filter(item => item.update?.wingetId)
+    if (!this.bridge || !list.length || this.upgrading || this.batch || this.phase === 'running') return
+    this.batch = { done: 0, total: list.length, current: itemLabel(list[0]), failed: [] }
+    let reboot = false
+    const failed: string[] = []
+    for (const [index, item] of list.entries()) {
+      this.batch = { done: index, total: list.length, current: itemLabel(item), failed }
+      const outcome = await this.runUpgrade(item)
+      if (!outcome.ok) failed.push(itemLabel(item))
+      reboot ||= outcome.reboot
+    }
+    this.upgrading = null
+    this.batch = { done: list.length, total: list.length, current: '', failed }
+    await this.check()
+    this.batch = null
+    const done = list.length - failed.length
+    const summary = failed.length
+      ? `${done} di ${list.length} aggiornati. Non riusciti: ${failed.join(', ')}.`
+      : `${list.length} ${plural(list.length, 'programma aggiornato', 'programmi aggiornati')}.`
+    this.say(reboot ? `${summary} Riavvia il PC per completare.` : summary)
   }
 
   private async saveAccepted(accepted: Settings['accepted']) {
@@ -319,13 +426,51 @@ export class VedettaApp {
       at: new Date().toISOString()
     }
     await this.saveAccepted([...this.settings.accepted.filter(other => other.key !== item.key), risk])
-    this.say(`Rischio accettato per ${item.catalog?.label ?? item.name} fino al giorno scelto.`)
+    const label = itemLabel(item)
+    this.say(`Rischio accettato per ${label} fino al giorno scelto.`)
+    const why = risk.note ? ` Nota: ${risk.note}` : ''
+    await this.record([makeEvent(risk.at, 'accettato', identity(item), label, `Rischio accettato per ${label} fino al ${longDate(risk.until)}.${why}`, item.level)])
   }
 
   async revoke(key: string) {
     const risk = this.settings.accepted.find(other => other.key === key)
     await this.saveAccepted(this.settings.accepted.filter(other => other.key !== key))
-    if (risk) this.say(`${risk.name} torna nel verdetto.`)
+    if (!risk) return
+    const item = this.items.find(other => other.key === key)
+    const label = item ? itemLabel(item) : risk.name
+    this.say(`${label} torna nel verdetto.`)
+    await this.record([makeEvent(new Date().toISOString(), 'revocato', item ? identity(item) : risk.key, label, `${label} torna nel verdetto: il rischio non è più accettato.`, item?.level ?? null)])
+  }
+
+  // ---- Saving the results ----
+
+  async exportCsv() {
+    if (!this.bridge || !this.report) return
+    const day = today()
+    try {
+      const result = await this.bridge.saveCsv(fileName('programmi', day, 'csv'), reportCsv(this.report, this.settings.accepted, day))
+      if (result.saved) this.say(result.path ? `Elenco salvato in ${result.path}` : "Il file dell'elenco è stato scaricato.")
+    } catch (error) {
+      this.say(`Non sono riuscito a salvare l'elenco: ${errorText(error).message}`)
+    }
+  }
+
+  // The page has a print layout (PrintReport): Electron turns it into a PDF,
+  // the browser opens its print window, where "Salva come PDF" is a printer
+  async exportPdf() {
+    if (!this.bridge || !this.report) return
+    try {
+      const result = await this.bridge.savePdf(fileName('rapporto', today(), 'pdf'))
+      if (result.saved) this.say(`Rapporto salvato in ${result.path}`)
+      else if (this.platform?.runtime === 'browser') this.say('Per un PDF scegli «Salva come PDF» nella finestra di stampa.')
+    } catch (error) {
+      this.say(`Non sono riuscito a salvare il rapporto: ${errorText(error).message}`)
+    }
+  }
+
+  async setAutoCheck(on: boolean) {
+    if (!this.bridge) return
+    this.settings = await this.bridge.setSettings({ autoCheck: on })
   }
 
   async setTheme(theme: Theme) {

@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { app } from 'electron'
 import { extractJson } from '../src/lib/collector.ts'
 
-export type Script = 'inventory' | 'updates' | 'upgrade' | 'install-module'
+export type Script = 'inventory' | 'updates' | 'patches' | 'upgrade' | 'install-module'
 
 const MAX_OUTPUT = 32 * 1024 * 1024
 

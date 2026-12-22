@@ -35,6 +35,12 @@
   --basso: #475467;
   --ok: #0e6b62;
   --na: #5b6478;
+
+  /* History chart: the critical problems solid, the others as a warm wash
+     (checked with the dataviz validator: lightness band, CVD and normal-vision
+     separation; the wash is context, below 3:1, the table view relieves it) */
+  --chart-critico: #b42318;
+  --chart-altri: #dfa77a;
 }
 
 :root[data-theme='dark'] {
@@ -58,6 +64,10 @@
   --basso: #aeb8c7;
   --ok: #5fc2b4;
   --na: #98a2b3;
+
+  /* The red one step deeper than the text red, inside the dark lightness band */
+  --chart-critico: #f26d63;
+  --chart-altri: #9a6644;
 }
 
 *,
@@ -180,6 +190,71 @@ select {
   color: var(--muted);
 }
 
+/* A panel of the page: flat, separated by its thin border */
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--card);
+}
+
+/* Filters: a radio or a link each, the chosen one filled */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--card);
+  color: var(--ink);
+  font-size: var(--size-s);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.chip:hover {
+  border-color: var(--control);
+}
+
+/* The radio stays visible: it carries the focus ring and the arrow keys */
+.chip input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--brand);
+}
+
+.chip:has(input:checked),
+.chip[aria-current='true'] {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  font-weight: 650;
+}
+
+.chip .n {
+  color: var(--muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.print-only {
+  display: none;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -210,7 +285,8 @@ dialog::backdrop {
 @media (pointer: coarse) {
   .button,
   .field,
-  .tap {
+  .tap,
+  .chip {
     min-height: 44px;
   }
 
@@ -226,5 +302,39 @@ dialog::backdrop {
   *::after {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+/* Printing and the PDF: only the report, black on white whatever the theme */
+@media print {
+  :root,
+  :root[data-theme] {
+    color-scheme: light;
+    --bg: #ffffff;
+    --card: #ffffff;
+    --ink: #000000;
+    --muted: #333333;
+    --line: #9aa9a6;
+  }
+
+  html,
+  body {
+    min-height: 0;
+    background: #ffffff;
+  }
+
+  body > :not(#app),
+  #app > :not(.print-only),
+  dialog {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block;
+  }
+
+  @page {
+    size: A4;
+    margin: 14mm;
   }
 }

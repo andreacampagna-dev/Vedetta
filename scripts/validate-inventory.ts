@@ -1,15 +1,16 @@
 // Used by the Windows workflow: runs the checks of the app on what the
 // PowerShell scripts printed on a real Windows machine (GitHub's runner).
 //
-//   node scripts/validate-inventory.ts inventory.txt updates.txt
+//   node scripts/validate-inventory.ts inventory.txt updates.txt patches.txt
 
 import { readFileSync } from 'node:fs'
 import { extractJson, readInventory, readUpdates } from '../src/lib/collector.ts'
 import { findEntry, windowsInfo } from '../src/lib/catalog.ts'
+import { readPatches, summarizePatches } from '../src/lib/patches.ts'
 
-const [inventoryFile, updatesFile] = process.argv.slice(2)
+const [inventoryFile, updatesFile, patchesFile] = process.argv.slice(2)
 if (!inventoryFile) {
-  console.error('Usage: node scripts/validate-inventory.ts inventory.txt [updates.txt]')
+  console.error('Usage: node scripts/validate-inventory.ts inventory.txt [updates.txt] [patches.txt]')
   process.exit(2)
 }
 
@@ -34,4 +35,17 @@ if (updatesFile) {
     // GitHub's Windows Server image may lack App Installer: this is reported, not a failure
     console.log(`WinGet: ${updates.status} ${updates.message ?? ''}`)
   }
+}
+
+if (patchesFile) {
+  // A runner may have a short history, or a Windows Update service that does
+  // not answer (then Get-HotFix is used): both are fine, a script error is not
+  const patches = readPatches(extractJson(readFileSync(patchesFile, 'utf8')))
+  const summary = summarizePatches(patches)
+  console.log(`Windows Update (${patches.source}): ${patches.entries.length} of ${patches.total} entries kept${patches.note ? `, ${patches.note}` : ''}`)
+  console.log(`  by kind: ${JSON.stringify(summary.counts)}`)
+  for (const entry of patches.entries.slice(0, 15)) {
+    console.log(`  ${(entry.date ?? '?').slice(0, 10)} ${entry.kind.padEnd(9)} ${entry.outcome.padEnd(12)} ${entry.code ?? ''} ${entry.title}`)
+  }
+  if (summary.lastSecurity) console.log(`Last security update: ${summary.lastSecurity.kb ?? summary.lastSecurity.title} on ${summary.lastSecurity.date}`)
 }

@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('vedettaNative', {
   platform: call('platform'),
   inventory: call('inventory'),
   updates: call('updates'),
+  patches: call('patches'),
   installWingetModule: call('install-module'),
   upgrade: call('upgrade'),
   kev: call('kev'),
@@ -27,7 +28,11 @@ contextBridge.exposeInMainWorld('vedettaNative', {
   setNvdKey: call('set-nvd-key'),
   loadReport: call('load-report'),
   saveReport: call('save-report'),
+  loadHistory: call('load-history'),
+  saveHistory: call('save-history'),
   clearCache: call('clear-cache'),
+  savePdf: call('save-pdf'),
+  saveCsv: call('save-csv'),
   openExternal: call('open-external'),
   onProgress: (callback: (progress: unknown) => void) => {
     const listener = (_event: unknown, progress: unknown) => callback(progress)

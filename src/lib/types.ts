@@ -1,6 +1,8 @@
 // Shapes shared by the window (renderer) and the Electron side (main).
 // Everything that crosses the bridge is plain JSON.
 
+import type { History } from './history.ts'
+
 export type Level = 'critico' | 'alto' | 'medio' | 'basso' | 'ok' | 'na'
 
 // From the most urgent to the least: the order of the groups in the list
@@ -55,6 +57,40 @@ export interface UpgradeResult {
   status: string
   rebootRequired: boolean
   message: string | null
+}
+
+// ---- Windows Update history ----
+
+// antivirus: Defender definitions and the malicious software removal tool
+export type PatchKind = 'sicurezza' | 'antivirus' | 'driver' | 'altro'
+export const PATCH_KINDS: readonly PatchKind[] = ['sicurezza', 'antivirus', 'driver', 'altro']
+
+// OperationResultCode of Windows Update: 0 not started ... 5 aborted
+export type PatchOutcome = 'installato' | 'con-errori' | 'non-riuscito' | 'interrotto' | 'in-corso' | 'non-avviato'
+
+export interface PatchEntry {
+  title: string
+  kb: string | null
+  // ISO date and time in UTC, or only the day when it comes from Get-HotFix
+  date: string | null
+  kind: PatchKind
+  // The classification as Windows names it, in the language of Windows
+  category: string | null
+  removal: boolean
+  outcome: PatchOutcome
+  // HRESULT of a failed operation, as Windows shows it: 0x800F0993
+  code: string | null
+}
+
+export interface PatchHistory {
+  // wua: Windows Update; hotfix: Get-HotFix, when Windows Update did not answer
+  source: 'wua' | 'hotfix'
+  collectedAt: string
+  // How many entries Windows keeps, before Vedetta keeps only the newest antivirus ones
+  total: number
+  entries: PatchEntry[]
+  // Why Get-HotFix was used
+  note: string | null
 }
 
 // ---- NVD, reduced to what the evaluation needs ----
@@ -182,6 +218,8 @@ export interface Settings {
   hasNvdKey: boolean
   // False when the system offers no encryption for the NVD key (Linux without a keyring)
   canStoreSecrets: boolean
+  // Check by itself at start when the last check is more than a day old
+  autoCheck: boolean
 }
 
 export interface Platform {
@@ -266,12 +304,20 @@ export interface Report {
   kev: { catalogVersion: string; dateReleased: string } | null
   epssDate: string | null
   problems: string[]
+  // Missing in the reports of Vedetta 1.0
+  patches?: PatchHistory | null
+}
+
+export interface SaveResult {
+  saved: boolean
+  path: string | null
 }
 
 export interface VedettaBridge {
   platform(): Promise<Platform>
   inventory(): Promise<Inventory>
   updates(): Promise<UpdatesResult>
+  patches(): Promise<PatchHistory>
   installWingetModule(): Promise<{ ok: boolean; message: string | null }>
   upgrade(id: string): Promise<UpgradeResult>
   kev(): Promise<KevCatalog>
@@ -279,11 +325,16 @@ export interface VedettaBridge {
   epss(cves: string[]): Promise<EpssScore[]>
   eol(product: string): Promise<EolProduct>
   getSettings(): Promise<Settings>
-  setSettings(patch: { theme?: Theme; accepted?: AcceptedRisk[] }): Promise<Settings>
+  setSettings(patch: { theme?: Theme; accepted?: AcceptedRisk[]; autoCheck?: boolean }): Promise<Settings>
   setNvdKey(key: string | null): Promise<Settings>
   loadReport(): Promise<Report | null>
   saveReport(report: Report): Promise<void>
+  loadHistory(): Promise<History>
+  saveHistory(history: History): Promise<void>
   clearCache(): Promise<void>
+  // Electron asks where to save; in the browser demo the page prints or downloads itself
+  savePdf(name: string): Promise<SaveResult>
+  saveCsv(name: string, content: string): Promise<SaveResult>
   openExternal(url: string): Promise<boolean>
   onProgress(callback: (progress: Progress) => void): () => void
 }

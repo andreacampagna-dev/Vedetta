@@ -7,14 +7,15 @@
 <aside class="demo" aria-label="Modalità prova">
   {#if platform.runtime === 'browser'}
     <p>
-      <strong>Modalità prova.</strong> L'elenco dei programmi è inventato e non riguarda il tuo computer. Le vulnerabilità sono
-      dati reali dei cataloghi KEV e NVD, copiati il 22 dicembre 2026, ma solo una parte; l'EPSS non viene scaricato. L'app per
-      Windows controlla il PC vero e scarica tutto.
+      <strong>Modalità prova.</strong> Il PC è inventato e non è il tuo computer: programmi, cronologia di Windows Update (con
+      aggiornamenti reali di Microsoft) e controlli passati dello storico. Le vulnerabilità sono dati reali dei cataloghi KEV e
+      NVD, copiati il 22 dicembre 2026, ma solo una parte; l'EPSS non viene scaricato. L'app per Windows controlla il PC vero e
+      scarica tutto.
     </p>
   {:else}
     <p>
-      <strong>Modalità prova.</strong> L'elenco dei programmi è inventato e non riguarda questo computer. Le vulnerabilità
-      vengono scaricate davvero dai cataloghi pubblici.
+      <strong>Modalità prova.</strong> L'elenco dei programmi e la cronologia di Windows Update sono inventati e non riguardano
+      questo computer. Le vulnerabilità vengono scaricate davvero dai cataloghi pubblici.
     </p>
   {/if}
 </aside>

@@ -1,25 +1,29 @@
-// Settings and last report, saved as JSON in the user folder
+// Settings, last report and history, saved as JSON in the user folder
 // (%APPDATA%\Vedetta). The NVD API key is encrypted with safeStorage
 // (DPAPI on Windows, tied to the Windows account) and never reaches the window.
 
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { app, safeStorage } from 'electron'
+import { readHistory, type History } from '../src/lib/history.ts'
 import type { AcceptedRisk, Report, Settings, Theme } from '../src/lib/types.ts'
 
 interface Stored {
   theme: Theme
   accepted: AcceptedRisk[]
   nvdKey: string | null
+  autoCheck: boolean
 }
 
 const THEMES = new Set<Theme>(['system', 'light', 'dark'])
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 const NVD_KEY = /^[A-Za-z0-9-]{16,64}$/
 const MAX_REPORT = 8 * 1024 * 1024
+const MAX_HISTORY = 4 * 1024 * 1024
 
 const settingsPath = () => join(app.getPath('userData'), 'settings.json')
 const reportPath = () => join(app.getPath('userData'), 'report.json')
+const historyPath = () => join(app.getPath('userData'), 'history.json')
 
 async function writeAtomic(path: string, text: string) {
   await mkdir(join(path, '..'), { recursive: true })
@@ -64,7 +68,8 @@ async function load(): Promise<Stored> {
   current = {
     theme: THEMES.has(raw.theme as Theme) ? (raw.theme as Theme) : 'system',
     accepted: checkAccepted(raw.accepted),
-    nvdKey: typeof raw.nvdKey === 'string' ? raw.nvdKey : null
+    nvdKey: typeof raw.nvdKey === 'string' ? raw.nvdKey : null,
+    autoCheck: raw.autoCheck === true
   }
   return current
 }
@@ -79,7 +84,8 @@ function view(stored: Stored): Settings {
     theme: stored.theme,
     accepted: stored.accepted,
     hasNvdKey: stored.nvdKey !== null,
-    canStoreSecrets: safeStorage.isEncryptionAvailable()
+    canStoreSecrets: safeStorage.isEncryptionAvailable(),
+    autoCheck: stored.autoCheck
   }
 }
 
@@ -92,6 +98,7 @@ export async function setSettings(patch: unknown): Promise<Settings> {
   const change = (typeof patch === 'object' && patch !== null ? patch : {}) as Record<string, unknown>
   if (THEMES.has(change.theme as Theme)) stored.theme = change.theme as Theme
   if ('accepted' in change) stored.accepted = checkAccepted(change.accepted)
+  if (typeof change.autoCheck === 'boolean') stored.autoCheck = change.autoCheck
   await save(stored)
   return view(stored)
 }
@@ -136,4 +143,20 @@ export async function saveReport(report: unknown) {
   const json = JSON.stringify(report)
   if (json.length > MAX_REPORT) throw new Error('Rapporto troppo grande.')
   await writeAtomic(reportPath(), json)
+}
+
+// The history is checked when read and when written: only the expected
+// fields, with their limits, ever reach the disk or the window
+export async function loadHistory(): Promise<History> {
+  try {
+    return readHistory(JSON.parse(await readFile(historyPath(), 'utf8')))
+  } catch {
+    return readHistory(null)
+  }
+}
+
+export async function saveHistory(history: unknown) {
+  const json = JSON.stringify(readHistory(history))
+  if (json.length > MAX_HISTORY) throw new Error('Storico troppo grande.')
+  await writeAtomic(historyPath(), json)
 }

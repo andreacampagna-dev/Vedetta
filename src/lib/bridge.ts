@@ -37,6 +37,7 @@ function wrap(native: NativeApi): VedettaBridge {
     platform: call('platform'),
     inventory: call('inventory'),
     updates: call('updates'),
+    patches: call('patches'),
     installWingetModule: call('installWingetModule'),
     upgrade: call('upgrade'),
     kev: call('kev'),
@@ -48,7 +49,11 @@ function wrap(native: NativeApi): VedettaBridge {
     setNvdKey: call('setNvdKey'),
     loadReport: call('loadReport'),
     saveReport: call('saveReport'),
+    loadHistory: call('loadHistory'),
+    saveHistory: call('saveHistory'),
     clearCache: call('clearCache'),
+    savePdf: call('savePdf'),
+    saveCsv: call('saveCsv'),
     openExternal: call('openExternal'),
     onProgress: callback => native.onProgress(callback)
   }

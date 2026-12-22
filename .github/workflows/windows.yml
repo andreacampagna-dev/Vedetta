@@ -1,6 +1,7 @@
 # The Windows part, on a real Windows machine of GitHub:
-# 1. runs the PowerShell scripts that read the programs and the updates,
-#    and checks their output with the same code the app uses;
+# 1. runs the PowerShell scripts that read the programs, the updates and
+#    the Windows Update history, and checks their output with the same code
+#    the app uses;
 # 2. builds the installer and the portable .exe;
 # 3. on a version tag (v1.0.0...), publishes them in a GitHub Release.
 # Each action is pinned to a commit; the comment says which release it is.
@@ -43,8 +44,16 @@ jobs:
           powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File collector\updates.ps1 | Out-File -Encoding utf8 updates.txt
           Get-Content updates.txt -TotalCount 1 | ForEach-Object { $_.Substring(0, [Math]::Min(300, $_.Length)) }
 
+      # Windows Update through COM; Get-HotFix if the service does not answer
+      - name: Read the Windows Update history
+        shell: powershell
+        run: |
+          [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
+          powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File collector\patches.ps1 | Out-File -Encoding utf8 patches.txt
+          Get-Content patches.txt -TotalCount 1 | ForEach-Object { $_.Substring(0, [Math]::Min(300, $_.Length)) }
+
       - name: Check the output with the app's own code
-        run: node scripts/validate-inventory.ts inventory.txt updates.txt
+        run: node scripts/validate-inventory.ts inventory.txt updates.txt patches.txt
 
   build:
     runs-on: windows-latest

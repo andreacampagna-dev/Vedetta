@@ -4,13 +4,14 @@
   // progress of a check and the errors.
   import type { VedettaApp } from '../lib/app.svelte.ts'
   import { daysBetween, LEVEL_COUNT, plural, today } from '../lib/format.ts'
+  import { sectionHref } from '../lib/router.svelte.ts'
   import type { Level } from '../lib/types.ts'
   import { LEVELS } from '../lib/types.ts'
   import { countLevels, isAccepted, verdict } from '../lib/verdict.ts'
   import Horizon from './Horizon.svelte'
   import LevelMark from './LevelMark.svelte'
 
-  let { app, onsettings }: { app: VedettaApp; onsettings: () => void } = $props()
+  let { app }: { app: VedettaApp } = $props()
 
   const day = today()
   const parked = $derived(new Set(app.items.filter(item => isAccepted(item, app.settings.accepted, day)).map(item => item.key)))
@@ -37,7 +38,7 @@
 <section class="verdict" aria-labelledby="verdict-title" aria-busy={app.phase === 'running'}>
   {#if app.phase === 'idle'}
     <div class="intro">
-      <h1 id="verdict-title">Vedetta non ha ancora controllato questo PC.</h1>
+      <h2 id="verdict-title">Vedetta non ha ancora controllato questo PC.</h2>
       <p class="lead">
         Legge i programmi installati, cerca gli aggiornamenti con WinGet e confronta ogni versione con i cataloghi pubblici
         delle vulnerabilità: KEV della CISA, NVD, EPSS e le date di fine supporto.
@@ -52,7 +53,7 @@
     </div>
   {:else if app.phase === 'failed'}
     <div class="intro">
-      <h1 id="verdict-title">Il controllo non è partito.</h1>
+      <h2 id="verdict-title">Il controllo non è partito.</h2>
       <p class="lead">{app.failure?.message}</p>
       {#if app.failure?.details}
         <details>
@@ -69,7 +70,7 @@
     </div>
   {:else if app.phase === 'running'}
     <div class="intro">
-      <h1 id="verdict-title">Controllo in corso…</h1>
+      <h2 id="verdict-title">Controllo in corso…</h2>
       <p class="lead" aria-live="polite">
         {#if app.nvdNow}
           Vulnerabilità di {app.nvdNow} ({Math.min(app.nvdDone + 1, app.nvdTotal)} di {app.nvdTotal})
@@ -89,7 +90,7 @@
       {#if app.platform?.runtime === 'electron' && !app.settings.hasNvdKey}
         <p class="small muted">
           Senza chiave API l'NVD accetta 5 richieste ogni 30 secondi, quindi il primo controllo può durare qualche minuto.
-          <button type="button" class="link" onclick={onsettings}>Aggiungi una chiave gratuita</button>
+          <a href={sectionHref('impostazioni')}>Aggiungi una chiave gratuita</a>
         </p>
       {/if}
     </div>
@@ -98,18 +99,18 @@
     {/if}
   {:else}
     <div class="intro">
-      <h1 id="verdict-title">{result.title}</h1>
+      <h2 id="verdict-title">{result.title}</h2>
       <p class="lead">{result.detail}</p>
     </div>
     <Horizon items={app.items} {parked} />
     <ul class="legend" aria-label="Quanti per livello">
       {#each levelsShown as level (level)}
         <li>
-          <a href="#gruppo-{level}"><LevelMark {level} /> {counts[level]} {LEVEL_COUNT[level][counts[level] === 1 ? 0 : 1]}</a>
+          <a href={sectionHref('programmi', level)}><LevelMark {level} /> {counts[level]} {LEVEL_COUNT[level][counts[level] === 1 ? 0 : 1]}</a>
         </li>
       {/each}
       {#if parked.size}
-        <li><a href="#gruppo-accepted"><LevelMark level="accepted" /> {parked.size} {plural(parked.size, 'accettato', 'accettati')}</a></li>
+        <li><a href={sectionHref('programmi', 'accettati')}><LevelMark level="accepted" /> {parked.size} {plural(parked.size, 'accettato', 'accettati')}</a></li>
       {/if}
     </ul>
     {#if app.report}
@@ -153,7 +154,7 @@
     max-width: 70ch;
   }
 
-  h1 {
+  h2 {
     font-size: var(--size-xxl);
     font-weight: 750;
     line-height: 1.15;
@@ -303,7 +304,7 @@
       padding: 20px 16px 16px;
     }
 
-    h1 {
+    h2 {
       font-size: 26px;
     }
 

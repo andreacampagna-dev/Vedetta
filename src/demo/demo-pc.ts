@@ -5,6 +5,7 @@
 import type { Inventory, UpdatesResult, UpgradeResult } from '../lib/types.ts'
 import { newestVersion } from '../lib/version.ts'
 import { DEMO_INVENTORY, DEMO_UPDATES } from './inventory.ts'
+import { DEMO_PATCHES } from './patches.ts'
 
 // "7.11.0" -> "7.11", as many registry names write it
 const short = (version: string) => version.replace(/(\.0)+$/, '')
@@ -19,6 +20,11 @@ export class DemoPc {
 
   updates(): UpdatesResult {
     return { status: 'ok', packages: structuredClone(this.packages) }
+  }
+
+  // As patches.ps1 prints it: the app reads it with the same code as on Windows
+  patches(): unknown {
+    return structuredClone(DEMO_PATCHES)
   }
 
   upgrade(id: string): UpgradeResult {

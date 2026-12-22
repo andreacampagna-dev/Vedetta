@@ -9,8 +9,8 @@ Vedetta è un controllo di sicurezza per un singolo PC Windows, pensato per chi 
 > Applicazione desktop di controllo per il proprietario di un PC, con il linguaggio di una vedetta che guarda l'orizzonte al tramonto: prima il verdetto in parole semplici, poi i dettagli a richiesta. Quadranti: ENERGY 2 / RHYTHM 2 / MOTION 1.
 
 - **ENERGY 2**: la schermata deve dire subito come sta il PC, con una frase grande e chiara. Non è un'app che deve stupire.
-- **RHYTHM 2**: tre composizioni diverse (verdetto, elenco, scheda di dettaglio), coerenti tra loro.
-- **MOTION 1**: solo stati di hover e focus, la barra di avanzamento del controllo e la comparsa del messaggio dopo un'azione, che servono a capire cosa sta succedendo. Nessuna animazione d'ingresso.
+- **RHYTHM 2**: poche composizioni che tornano (verdetto, elenco con scheda accanto, schede della panoramica, grafico con elenco degli eventi), coerenti tra loro; ogni sezione cambia solo dove il contenuto lo chiede.
+- **MOTION 1**: solo stati di hover e focus, la barra di avanzamento del controllo e la comparsa del messaggio dopo un'azione, che servono a capire cosa sta succedendo. Nessuna animazione d'ingresso, nemmeno per il menu delle sezioni sul telefono.
 
 ## Identità
 
@@ -45,6 +45,13 @@ Scala del rischio (colore del testo e dei segni, su Carta e su Bruma):
 
 Il rosso, l'arancio e l'ocra sono una sola famiglia: l'allarme. Il blu ardesia e il grigio dicono "niente di grave" e "non so". Ogni coppia di testo e sfondo è stata misurata in tutti e due i temi.
 
+Il grafico dello storico non usa i tre colori dell'allarme uno sopra l'altro: rosso e arancio, a contatto, sono troppo vicini anche per chi vede tutti i colori (misurati con il validatore della skill dataviz). Usa la forma "enfasi": i problemi critici pieni, alti e medi insieme come un velo caldo sopra.
+
+| Colore del grafico | Chiaro | Scuro | Perché |
+| --- | --- | --- | --- |
+| Critici | `#B42318` | `#F26D63` | Nello scuro un passo più profondo del rosso del testo, per stare nella fascia di luminosità dei grafici |
+| Alti e medi | `#DFA77A` | `#9A6644` | Velo di contesto: separato dal rosso anche per daltonismo; sotto 3:1 nel chiaro, quindi i numeri sono anche nella tabella e nella descrizione |
+
 ## Caratteri
 
 - **Atkinson Hyperlegible Next** per tutta l'interfaccia. È stato disegnato per il Braille Institute per essere leggibile anche da chi vede poco: Vedetta deve farsi capire da chiunque.
@@ -61,10 +68,22 @@ Il rosso, l'arancio e l'ocra sono una sola famiglia: l'allarme. Il blu ardesia e
 
 ## Composizione
 
-1. **Barra in alto**: icona e nome, quando è stato fatto l'ultimo controllo, "Come funziona", "Impostazioni", "Controlla di nuovo".
-2. **Verdetto**: una frase grande, una riga di contesto, l'orizzonte e la legenda, che porta ai gruppi. È l'unico punto focale della schermata.
-3. **Elenco**: programmi raggruppati per livello, dal più urgente. Ogni riga dice nome, motivo in una frase, versione installata e versione disponibile.
-4. **Scheda**: a destra dai 1100 pixel in su, sopra l'elenco nelle finestre strette, con i dettagli: CVE, punteggi CVSS ed EPSS, catalogo KEV, fine supporto, fonti con i link e come è stato valutato il programma.
+1. **Barra laterale** (dagli 880 pixel in su): icona e nome, le sezioni con accanto quello che contengono adesso (il segno del verdetto, quanti programmi sono da sistemare, il livello di Windows), poi l'ultimo controllo e "Controlla di nuovo", sempre nello stesso posto. Sotto gli 880 pixel le sezioni passano in un menu che si apre dal pulsante "Sezioni".
+2. **Panoramica**: il verdetto con l'orizzonte e la legenda (unico punto focale), poi tre schede: cosa sistemare per primo con l'azione accanto, Windows in breve, i problemi aperti con il confronto e una piccola linea degli ultimi giorni.
+3. **Programmi**: ricerca, ordine, filtri per livello (sono indirizzi, così la legenda della panoramica porta allo stesso elenco filtrato), i gruppi dal più urgente e la scheda a destra dai 1240 pixel in su, in una finestra di dialogo sotto.
+4. **Windows**: la cronologia di Windows Update per mese, filtrata per tipo e per esito, accanto alla scheda di Windows. È la stessa composizione elenco più scheda dei programmi.
+5. **Storico**: il periodo, il grafico dei problemi aperti e l'elenco di cosa è cambiato, giorno per giorno.
+6. **Impostazioni** e **Come funziona**: pannelli in colonna, larghi al massimo 820 pixel perché sono da leggere.
+
+Ogni sezione comincia con il suo titolo (dove va il focus quando ci si arriva) e le azioni che le appartengono a destra: "Salva il rapporto in PDF" nella panoramica, "Aggiorna tutti con WinGet" ed "Esporta in CSV" nei programmi, "Apri Windows Update" in Windows.
+
+## Il grafico dello storico
+
+È l'orizzonte nel tempo: una colonna per giorno di controllo (per settimana oltre i 120 giorni), alta quanto i problemi aperti, appoggiata sulla stessa linea dell'orizzonte. Sotto la linea, per ogni giorno, il segno del verdetto con l'altezza e il colore che ha nel resto dell'app. Colonne larghe al massimo 24 pixel con l'estremità arrotondata e il piede dritto, griglia a linee sottili, il valore scritto solo sull'ultima colonna, legenda sopra. Il passaggio del mouse mostra il giorno con il dettaglio per livello; da tastiera si entra nel grafico con Tab e si leggono i giorni con le frecce. Sotto, "I numeri del grafico in tabella" ha tutti i valori.
+
+## Rapporto stampato
+
+Il rapporto in PDF (o stampato dal browser) ha un suo impaginato: nero su bianco qualunque sia il tema, il verdetto, Windows con l'ultimo aggiornamento di sicurezza, la tabella di cosa sistemare con cosa fare, i rischi accettati, gli altri programmi e le fonti con le versioni dei dati.
 
 ## Tema
 
@@ -75,6 +94,8 @@ L'app segue il tema chiaro o scuro di Windows, e nelle impostazioni si può sceg
 - Contrasto almeno 4,5:1 per il testo normale e 3:1 per il testo grande e per i bordi dei controlli.
 - Il livello di rischio non è mai affidato al solo colore: c'è sempre la parola.
 - Focus visibile su ogni controllo (anello di 2 px nel colore Notte, con stacco dall'elemento).
-- Tutto si usa da tastiera: Tab, Invio, Esc chiude dialoghi e scheda.
+- Tutto si usa da tastiera: Tab, Invio, Esc chiude dialoghi, scheda e menu delle sezioni. Il primo Tab mostra "Vai al contenuto".
+- Cambiando sezione il focus va sul titolo della sezione, e il tasto Indietro del browser torna alla sezione prima.
 - L'orizzonte è un'immagine con una descrizione per i lettori di schermo; le scelte si fanno nell'elenco.
+- Il grafico dello storico ha una descrizione, un cursore da tastiera che legge ogni giorno a parole e la tabella con tutti i numeri.
 - Con "riduci animazioni" attivo non si muove niente.

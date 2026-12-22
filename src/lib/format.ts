@@ -11,6 +11,29 @@ export function longDate(isoDay: string | null | undefined): string {
   return Number.isNaN(date.getTime()) ? isoDay : LONG_DATE.format(date)
 }
 
+const LOCAL_LONG = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })
+const LOCAL_SHORT = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short' })
+
+// A moment (ISO with time, shown in local time) or a day without time
+export function dayText(value: string | null | undefined): string {
+  if (!value) return 'data non indicata'
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return longDate(value)
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? value : LOCAL_LONG.format(date)
+}
+
+// "22 dicembre 2026 alle 10:42"
+export function dateTime(iso: string): string {
+  const date = new Date(iso)
+  return Number.isNaN(date.getTime()) ? iso : `${LOCAL_LONG.format(date)} alle ${TIME.format(date)}`
+}
+
+// "14 ott", for the axis of the history chart
+export function shortDay(value: string): string {
+  const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00` : value)
+  return Number.isNaN(date.getTime()) ? value : LOCAL_SHORT.format(date)
+}
+
 function sameDay(a: Date, b: Date): boolean {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
 }

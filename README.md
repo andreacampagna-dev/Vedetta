@@ -4,9 +4,9 @@
 
 Vedetta legge i programmi installati su un PC Windows, cerca gli aggiornamenti con WinGet e dice, per ognuno, quanto è rischioso tenerlo così com'è. Il rischio viene dai cataloghi pubblici delle vulnerabilità: KEV della CISA, NVD del NIST, EPSS di FIRST e le date di fine supporto di endoflife.date.
 
-Prima arriva il verdetto in una frase, poi i dettagli per chi li vuole: le CVE, i punteggi, le fonti con i link e il pulsante per aggiornare.
+Prima arriva il verdetto in una frase, poi i dettagli per chi li vuole: le CVE, i punteggi, le fonti con i link e il pulsante per aggiornare. Le sezioni a sinistra separano la panoramica, l'elenco dei programmi, Windows con la cronologia dei suoi aggiornamenti e lo storico dei controlli.
 
-![Vedetta con il verdetto, l'elenco dei programmi per livello e la scheda di WinRAR](docs/panoramica.png)
+![La panoramica: il verdetto con l'orizzonte, cosa sistemare per primo, Windows e l'andamento dei problemi](docs/panoramica.png)
 
 *Le immagini mostrano la modalità prova: il PC è inventato, le vulnerabilità sono record reali di KEV e NVD copiati il 22 dicembre 2026.*
 
@@ -17,8 +17,24 @@ Prima arriva il verdetto in una frase, poi i dettagli per chi li vuole: le CVE, 
 - Segna come **critico** ogni programma con una vulnerabilità del catalogo KEV, cioè già usata negli attacchi.
 - Controlla la fine del supporto di Windows, Office, Python e Node.js.
 - Mostra gli aggiornamenti disponibili con WinGet e li installa con un clic, dopo una conferma.
+- Aggiorna tutti i programmi che WinGet può aggiornare in un colpo solo, uno dopo l'altro, e poi ricontrolla il PC.
 - Permette di accettare un rischio per 7, 30 o 90 giorni, con un motivo: il programma esce dal verdetto fino alla scadenza.
-- Per Windows, quando mancano aggiornamenti di sicurezza, apre Windows Update.
+- Legge la cronologia di Windows Update: l'ultimo aggiornamento di sicurezza installato, quelli che non si sono installati (con il codice d'errore) e le note di Microsoft per ogni KB.
+- Tiene lo storico dei controlli: quanti problemi c'erano a ogni controllo e cosa è cambiato in mezzo (problemi comparsi o risolti, programmi aggiornati, installati o rimossi, azioni fatte in Vedetta).
+- Salva un rapporto in PDF e l'elenco dei programmi in CSV per Excel.
+- Può ripetere il controllo da solo all'apertura, se l'ultimo ha più di un giorno.
+
+![La sezione Windows: aggiornamenti installati e falliti, accanto alla scheda di Windows](docs/windows.png)
+
+## Novità della 1.1
+
+- Barra laterale con le sezioni Panoramica, Programmi, Windows, Storico, Impostazioni e Come funziona; sul telefono le sezioni stanno in un menu.
+- Sezione Windows con la cronologia di Windows Update, filtrata per tipo (sicurezza, antivirus, driver, altri) e per esito.
+- Storico: il grafico dei problemi aperti dopo ogni controllo, con il verdetto di ogni giorno, la tabella con tutti i numeri e l'elenco di cosa è cambiato.
+- Panoramica con le cose da sistemare per prime, lo stato di Windows e l'andamento dei problemi.
+- Filtri per livello e ordine nell'elenco, "Aggiorna tutti con WinGet", rapporto PDF, esportazione CSV, controllo automatico all'apertura e l'elenco dei rischi accettati nelle impostazioni.
+
+![Lo storico dei controlli: problemi aperti per giorno, verdetto e cosa è cambiato](docs/storico.png)
 
 ![Il controllo in corso, con i passaggi e l'orizzonte che si riempie](docs/controllo.png)
 
@@ -26,7 +42,7 @@ Prima arriva il verdetto in una frase, poi i dettagli per chi li vuole: le CVE, 
 
 La stessa interfaccia gira nel browser in modalità prova, senza installare niente: <https://andreacampagna-dev.github.io/Vedetta/>
 
-Nel browser non si legge il tuo PC: l'elenco dei programmi è inventato e le vulnerabilità sono una parte dei dati reali, copiati in `src/demo/snapshot.json`. L'EPSS nella prova non viene scaricato.
+Nel browser non si legge il tuo PC: l'elenco dei programmi è inventato e le vulnerabilità sono una parte dei dati reali, copiati in `src/demo/snapshot.json`. L'EPSS nella prova non viene scaricato. Anche la cronologia di Windows Update del PC di prova è inventata, ma usa aggiornamenti veri di Microsoft (numeri KB, build e date), e i controlli passati dello storico seguono i dati registrati: per esempio Chrome diventa critico il 12 novembre 2026, quando la sua CVE entra nel catalogo KEV.
 
 ## Come valuta il rischio
 
@@ -62,6 +78,7 @@ Per aggiungerne uno: trova una CVE recente del programma sull'NVD, salva il reco
 | [EPSS](https://www.first.org/epss/) | La probabilità che una vulnerabilità venga sfruttata nei prossimi 30 giorni | Solo per le CVE che riguardano il PC, ogni 24 ore |
 | [endoflife.date](https://endoflife.date/) | Le date di fine supporto | Ogni 7 giorni |
 | [WinGet](https://learn.microsoft.com/windows/package-manager/) | Aggiornamenti disponibili e installazione | A ogni controllo |
+| Windows Update, sul PC | La cronologia degli aggiornamenti installati e falliti, con la loro classificazione | A ogni controllo |
 
 Senza chiave l'NVD accetta 5 richieste ogni 30 secondi, con una [chiave gratuita](https://nvd.nist.gov/developers/request-an-api-key) 50 ([regole dell'NVD](https://nvd.nist.gov/developers/start-here)). Vedetta distanzia le richieste da sola: il primo controllo senza chiave può durare qualche minuto, i successivi usano i dati salvati.
 
@@ -74,14 +91,17 @@ Un limite da conoscere: dal 15 aprile 2026 il NIST analizza in dettaglio solo un
 - A EPSS arrivano gli identificativi delle CVE che riguardano il PC.
 - A endoflife.date arriva il nome del prodotto (windows, office, python, nodejs).
 - Il catalogo KEV si scarica intero.
+- La cronologia di Windows Update e lo storico dei controlli restano nella cartella di Vedetta sul PC.
 - Non c'è telemetria. La chiave API dell'NVD resta sul PC, cifrata con l'account di Windows (Electron `safeStorage`, cioè DPAPI), e la finestra dell'app non la vede mai.
 
 ## Installazione
 
 Le versioni pronte sono nella pagina [Releases](https://github.com/andreacampagna-dev/Vedetta/releases):
 
-- `Vedetta-Setup-1.0.0.exe` installa l'app per il tuo utente, senza diritti di amministratore;
-- `Vedetta-1.0.0-portable.exe` si avvia senza installazione.
+- `Vedetta-Setup-1.1.0.exe` installa l'app per il tuo utente, senza diritti di amministratore;
+- `Vedetta-1.1.0-portable.exe` si avvia senza installazione.
+
+Chi ha la 1.0 installa la 1.1 sopra: impostazioni, chiave dell'NVD e rischi accettati restano. Lo storico parte dal primo controllo fatto con la 1.1.
 
 I file non sono firmati con un certificato di firma del codice, quindi Windows SmartScreen può mostrare "Windows ha protetto il PC": si prosegue con "Ulteriori informazioni" e "Esegui comunque".
 
@@ -90,16 +110,20 @@ Per vedere e installare gli aggiornamenti serve il modulo PowerShell `Microsoft.
 ## Com'è fatta
 
 ```
-collector/        script PowerShell 5.1: programmi installati, aggiornamenti, installazione
-electron/         lato Electron: avvio, finestra, download con cache, impostazioni
-src/lib/          logica condivisa: catalogo, confronto delle versioni, valutazione, verdetto
-src/components/   interfaccia in Svelte 5
+collector/        script PowerShell 5.1: programmi installati, aggiornamenti WinGet,
+                  cronologia di Windows Update, installazione
+electron/         lato Electron: avvio, finestra, download con cache, impostazioni,
+                  storico, salvataggio di PDF e CSV
+src/lib/          logica condivisa: catalogo, confronto delle versioni, valutazione,
+                  verdetto, cronologia degli aggiornamenti, storico, esportazione
+src/sections/     le sezioni della finestra, in Svelte 5
+src/components/   i pezzi dell'interfaccia
 src/demo/         il PC inventato e i dati registrati della prova
 tests/            test della logica sui record reali di tests/fixtures
 e2e/              test dell'interfaccia con Playwright
 ```
 
-La finestra non ha accesso al computer: chiede tutto al lato Electron attraverso un preload isolato, con una funzione per ogni richiesta. Il lato Electron controlla ogni argomento, esegue solo i suoi script con percorsi fissi e contatta solo NVD, CISA (e la sua copia su GitHub), FIRST ed endoflife.date, con indirizzi costruiti da valori controllati.
+La finestra non ha accesso al computer: chiede tutto al lato Electron attraverso un preload isolato, con una funzione per ogni richiesta. I file PDF e CSV si salvano solo dove sceglie l'utente, nella finestra di salvataggio di Windows; lo storico viene controllato campo per campo sia quando arriva dalla finestra sia quando si legge dal disco. Il lato Electron controlla ogni argomento, esegue solo i suoi script con percorsi fissi e contatta solo NVD, CISA (e la sua copia su GitHub), FIRST ed endoflife.date, con indirizzi costruiti da valori controllati.
 
 Le altre protezioni della finestra: pagina servita dal protocollo `app://vedetta` con Content Security Policy rigida (la pagina non può connettersi a niente), `contextIsolation` e `sandbox` attivi, Node.js spento, navigazione bloccata, nuove finestre rifiutate, permessi del browser negati, link esterni aperti solo verso una lista di siti noti.
 
@@ -129,7 +153,7 @@ Tre workflow di GitHub Actions accompagnano ogni modifica:
 
 ## English summary
 
-Vedetta is a Windows desktop app (Electron, Svelte 5, TypeScript) that lists installed programs from the registry, checks updates with the WinGet PowerShell module and rates each program against public vulnerability data: the CISA KEV catalog, NVD (with local evaluation of CPE configurations against the installed version), FIRST EPSS and endoflife.date. A program is "critical" when its installed version has a known exploited vulnerability. Only programs whose NVD product name was verified on a real record are rated; the others are shown as not assessable rather than guessed. Downloads are cached and NVD requests are spaced to respect its rate limits. The window is sandboxed and never sees the optional NVD API key, which is encrypted with Electron safeStorage. A browser demo with an invented PC and recorded real data runs on GitHub Pages.
+Vedetta is a Windows desktop app (Electron, Svelte 5, TypeScript) that lists installed programs from the registry, checks updates with the WinGet PowerShell module and rates each program against public vulnerability data: the CISA KEV catalog, NVD (with local evaluation of CPE configurations against the installed version), FIRST EPSS and endoflife.date. A program is "critical" when its installed version has a known exploited vulnerability. Only programs whose NVD product name was verified on a real record are rated; the others are shown as not assessable rather than guessed. Version 1.1 adds a sidebar with sections, the Windows Update history read through the Windows Update Agent COM API (security updates recognized by their WSUS classification GUID, failed installs with their HRESULT), a local history of checks with a chart and a change log, bulk WinGet updates, PDF reports and CSV export. Downloads are cached and NVD requests are spaced to respect its rate limits. The window is sandboxed and never sees the optional NVD API key, which is encrypted with Electron safeStorage. A browser demo with an invented PC and recorded real data runs on GitHub Pages.
 
 ## Licenza
 

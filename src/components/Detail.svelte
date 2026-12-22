@@ -13,7 +13,8 @@
     item,
     onupdate,
     onaccept,
-    compact = false
+    compact = false,
+    windowsButton = true
   }: {
     app: VedettaApp
     item: Assessment
@@ -21,11 +22,13 @@
     onaccept: (item: Assessment) => void
     // Inside a dialog the name is already its title
     compact?: boolean
+    // The Windows section has its own button for Windows Update
+    windowsButton?: boolean
   } = $props()
 
   const accepted = $derived(isAccepted(item, app.settings.accepted, today()))
   const label = $derived(item.catalog?.label ?? item.name)
-  const busy = $derived(app.upgrading !== null || app.phase === 'running')
+  const busy = $derived(app.upgrading !== null || app.batch !== null || app.phase === 'running')
   const epssMissing = $derived(item.gaps.includes('epss-missing'))
   const demoBrowser = $derived(app.platform?.runtime === 'browser')
 
@@ -81,7 +84,9 @@
   {#if !item.pending && item.level !== 'ok'}
     <div class="actions">
       {#if item.update?.via === 'windows-update'}
-        <button type="button" class="button primary" onclick={() => app.open('ms-settings:windowsupdate')}>Apri Windows Update</button>
+        {#if windowsButton}
+          <button type="button" class="button primary" onclick={() => app.open('ms-settings:windowsupdate')}>Apri Windows Update</button>
+        {/if}
       {:else if item.update?.wingetId}
         <button type="button" class="button primary" disabled={busy} onclick={() => onupdate(item)}>
           {app.upgrading === item.key ? 'Aggiornamento in corso…' : `Aggiorna ${label}`}

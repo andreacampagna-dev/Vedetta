@@ -21,7 +21,7 @@ export const DEMO_INVENTORY: Inventory = {
     displayVersion: '25H2',
     releaseId: '2009',
     currentBuild: '26200',
-    ubr: 9960,
+    ubr: 9711,
     editionId: 'Professional',
     installationType: 'Client',
     architecture: 'AMD64'

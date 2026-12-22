@@ -2,15 +2,16 @@
 // does only what a page cannot: run the PowerShell scripts, download the
 // public data, keep settings and the encrypted NVD key.
 
-import { readFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { extname, join, sep } from 'node:path'
-import { app, BrowserWindow, ipcMain, Menu, nativeTheme, protocol, session, shell, type IpcMainInvokeEvent } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, protocol, session, shell, type IpcMainInvokeEvent } from 'electron'
 import { readInventory, readUpdates, readUpgrade, WINGET_ID } from '../src/lib/collector.ts'
+import { readPatches } from '../src/lib/patches.ts'
 import type { Platform, Progress } from '../src/lib/types.ts'
 import { DemoPc } from '../src/demo/demo-pc.ts'
 import { checkTarget, clearCache, eolProduct, epssScores, kevCatalog, nvdProduct } from './network.ts'
 import { runScript } from './powershell.ts'
-import { getSettings, loadReport, nvdKey, saveReport, setNvdKey, setSettings } from './store.ts'
+import { getSettings, loadHistory, loadReport, nvdKey, saveHistory, saveReport, setNvdKey, setSettings } from './store.ts'
 
 const SCHEME = 'app'
 const HOST = 'vedetta'
@@ -70,7 +71,15 @@ function serveApp() {
 
 // ---- Links ----
 
-const EXTERNAL_HOSTS = new Set(['nvd.nist.gov', 'www.cisa.gov', 'endoflife.date', 'www.first.org', 'learn.microsoft.com', 'github.com'])
+const EXTERNAL_HOSTS = new Set([
+  'nvd.nist.gov',
+  'www.cisa.gov',
+  'endoflife.date',
+  'www.first.org',
+  'learn.microsoft.com',
+  'support.microsoft.com',
+  'github.com'
+])
 
 function allowedExternal(url: string): boolean {
   if (url === 'ms-settings:windowsupdate') return process.platform === 'win32'
@@ -111,12 +120,33 @@ function progressTo(event: IpcMainInvokeEvent) {
 
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
+// ---- Saving the reports (PDF and CSV) ----
+
+// Only the name is suggested by the window; where to save is chosen by the user
+const FILE_NAME = /^[\p{L}\p{N} ._-]{1,100}$/u
+const MAX_CSV = 5 * 1024 * 1024
+
+function checkName(name: unknown, extension: string): string {
+  if (typeof name !== 'string' || !FILE_NAME.test(name) || !name.toLowerCase().endsWith(extension)) throw new Error('Nome del file non valido.')
+  return name
+}
+
+async function askWhere(event: IpcMainInvokeEvent, name: string, filter: { name: string; extensions: string[] }) {
+  const options = { defaultPath: join(app.getPath('documents'), name), filters: [filter] }
+  const owner = BrowserWindow.fromWebContents(event.sender)
+  const answer = owner ? await dialog.showSaveDialog(owner, options) : await dialog.showSaveDialog(options)
+  return answer.canceled || !answer.filePath ? null : answer.filePath
+}
+
 function registerHandlers() {
   handle('platform', (): Platform => ({ mode: DEMO ? 'demo' : 'windows', runtime: 'electron', appVersion: app.getVersion() }))
 
   handle('inventory', async () => (demoPc ? demoPc.inventory() : readInventory(await runScript('inventory', [], 90_000))))
 
   handle('updates', async () => (demoPc ? demoPc.updates() : readUpdates(await runScript('updates', [], 240_000))))
+
+  // Windows Update can take a while to answer on a PC with a long history
+  handle('patches', async () => readPatches(demoPc ? demoPc.patches() : await runScript('patches', [], 120_000)))
 
   handle('install-module', async () => {
     if (demoPc) return { ok: false, message: 'Non disponibile in modalità prova.' }
@@ -148,7 +178,26 @@ function registerHandlers() {
   handle('set-nvd-key', (_event, key) => setNvdKey(key))
   handle('load-report', () => loadReport())
   handle('save-report', (_event, report) => saveReport(report))
+  handle('load-history', () => loadHistory())
+  handle('save-history', (_event, history) => saveHistory(history))
   handle('clear-cache', () => clearCache())
+
+  // The page prints itself with its print style sheet (the report layout)
+  handle('save-pdf', async (event, name) => {
+    const path = await askWhere(event, checkName(name, '.pdf'), { name: 'PDF', extensions: ['pdf'] })
+    if (!path) return { saved: false, path: null }
+    const pdf = await event.sender.printToPDF({ pageSize: 'A4', printBackground: true, margins: { top: 0.5, bottom: 0.5, left: 0.55, right: 0.55 } })
+    await writeFile(path, pdf)
+    return { saved: true, path }
+  })
+
+  handle('save-csv', async (event, name, content) => {
+    if (typeof content !== 'string' || content.length > MAX_CSV) throw new Error('Contenuto non valido.')
+    const path = await askWhere(event, checkName(name, '.csv'), { name: 'CSV', extensions: ['csv'] })
+    if (!path) return { saved: false, path: null }
+    await writeFile(path, content, 'utf8')
+    return { saved: true, path }
+  })
 
   handle('open-external', async (_event, url) => {
     if (typeof url !== 'string' || !allowedExternal(url)) return false
